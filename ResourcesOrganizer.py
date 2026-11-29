@@ -4,7 +4,7 @@ import sqlite3                        # stores resource information in a local d
 from pathlib import Path              # safely handle paths
 from datetime import datetime         # records the date and time when a resource is deleted
 import tkinter as tk                  # creates the application window and basic widgets
-from tkinter import ttk, filedialog   # provides styled widgets and a file dialog
+from tkinter import ttk, filedialog, messagebox   # provides styled widgets and a file dialog
 
 PROJECT_DIR = Path(__file__).resolve().parent    # Gets the folder where this Python file is located
 RESOURCES_DIR = PROJECT_DIR / "resources"        # Sets the folder used to store uploaded resources
@@ -26,6 +26,87 @@ def choose_file():
 
     if file_path:
         selected_file_var.set(file_path)      # Shows the selected file path in the form
+
+
+def upload_resource():
+    """Copies the selected file and saves its information in the database."""
+
+    subject = subject_var.get().strip()          # Gets and cleans the subject name
+    resource_type = resource_type_var.get()      # Gets the selected resource category
+    title = title_var.get().strip()              # Gets and cleans the resource title
+    source_path = Path(selected_file_var.get())  # Gets the selected file path
+
+    # Checks that all required fields have been completed
+    if not subject or not title or not selected_file_var.get():
+        messagebox.showwarning(
+            "Missing Information",
+            "Please enter a subject and title, then choose a file."
+        )
+        return  # Stops the function if information is missing
+
+    # Checks that the selected file still exists
+    if not source_path.is_file():
+        messagebox.showerror(
+            "File Not Found",
+            "The selected file no longer exists. Please choose it again."
+        )
+        return  # Stops the function if the file cannot be found
+
+    # Creates a folder based on subject and resource type
+    destination_folder = RESOURCES_DIR / subject / resource_type
+    destination_folder.mkdir(parents=True, exist_ok=True)
+
+    # Creates the final path where the uploaded file will be stored
+    destination_path = destination_folder / source_path.name
+
+    # Prevents a file with the same name from being overwritten
+    if destination_path.exists():
+        messagebox.showwarning(
+            "File Already Exists",
+            "A file with this name already exists in this category."
+        )
+        return
+
+    try:
+        shutil.copy2(source_path, destination_path)  # Copies the selected file
+
+        connection = sqlite3.connect(DATABASE_PATH)  # Connects to the database
+        cursor = connection.cursor()                 # Creates a cursor to run SQL commands
+
+        # Saves the uploaded resource information in the resources table
+        cursor.execute("""
+            INSERT INTO resources (
+                subject, resource_type, title, file_path, uploaded_at
+            )
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            subject,
+            resource_type,
+            title,
+            str(destination_path),
+            datetime.now().strftime("%Y-%m-%d %H:%M")
+        ))
+
+        connection.commit()  # Saves the new resource record
+        connection.close()   # Closes the database connection
+
+        # Clears the form after a successful upload
+        subject_var.set("")
+        resource_type_var.set("Notes")
+        title_var.set("")
+        selected_file_var.set("")
+
+        messagebox.showinfo(
+            "Upload Complete",
+            "Your study resource was uploaded successfully."
+        )
+
+    except (OSError, sqlite3.Error) as error:
+        # Shows an error message if file copying or database saving fails
+        messagebox.showerror(
+            "Upload Failed",
+            f"Could not upload this resource.\n{error}"
+        )
 
 
 def create_database():
@@ -168,6 +249,12 @@ ttk.Button(
     text="Choose File",
     command=choose_file
 ).grid(row=3, column=2, pady=6)
+
+ttk.Button(
+    form_frame,
+    text="Upload Resource",
+    command=upload_resource            # Runs the upload function when clicked
+).grid(row=4, column=2, sticky="e", pady=(10, 0))
 
 form_frame.columnconfigure(1, weight=1)  # Lets input fields expand with the window
 
