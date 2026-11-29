@@ -58,3 +58,24 @@ def change_password(logged_username):
     users[logged_username]=hash_password(new_pass)
     save_users(users)
     print("Password updated successfully")
+
+if_name_=="__main__":
+    current_user=None
+    while True:
+        print("\n====User Account====")
+        print("1.sign up")
+        print("2.Log in")
+        print("3.Change password")
+        print("4.Exit")
+        choice=input("Choose: ")
+        if choice=="1":
+            sign_up()
+        elif choice=="2":
+            current_user=login()
+        elif choice=="3":
+            change_password(current_user)
+        elif choice=="4":
+            print("Bye!")
+            break
+        else:
+            print("Invalid option")
