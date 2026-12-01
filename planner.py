@@ -6,12 +6,17 @@ Data_File = "planner_data.json"
 #Load data from the JSON file
 def load_data():
     if not os.path.exists(Data_File):
-        return {}
+        return {
+            "subjects": []
+            "timetables": []
+            "completion_status": []
+        }
+
     with open(Data_File, "r") as file:
         return json.load(file)
 
 
-#Load data from the JSON file
+#Save data to the JSON file
 def save_data(data):
     with open(Data_File, "w") as file:
         json.dump(data, file, indent=4)
@@ -66,3 +71,24 @@ def view_subjects():
             f"{index}. {subject['subject_name']} "
             f"- {subject['study_hours']} hours"
             )
+
+#Test
+if __name__ == "__main__":
+
+    while True:
+        print("\n===== Study Planner =====")
+        print("1. Add Subject")
+        print("2. View Subjects")
+        print("3. Exit")
+
+        choice = input("Enter your choice: ") #Get user input
+
+        if choice == "1":
+            add_subject()
+        elif choice == "2":
+            view_subjects()
+        elif choice == "3":
+            print("Exiting the planner. Goodbye!")
+            break
+        else:
+            print("Invalid choice. Please try again.")
