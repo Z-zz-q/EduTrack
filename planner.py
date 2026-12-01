@@ -7,9 +7,9 @@ Data_File = "planner_data.json"
 def load_data():
     if not os.path.exists(Data_File):
         return {
-            "subjects": []
-            "timetables": []
-            "completion_status": []
+            "subjects": [],
+            "timetables": [],
+            "completion_status": [],
         }
 
     with open(Data_File, "r") as file:

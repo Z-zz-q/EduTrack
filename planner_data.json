@@ -1,5 +1,14 @@
 {
-    "subjects": [],
+    "subjects": [
+        {
+            "subject_name": "Math",
+            "study_hours": 2.0
+        },
+        {
+            "subject_name": "Bio",
+            "study_hours": 1.5
+        }
+    ],
     "timetable": [],
     "completion_status": []
 }
