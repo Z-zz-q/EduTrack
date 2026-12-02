@@ -15,6 +15,11 @@ def load_data():
     with open(Data_File, "r") as file:
         return json.load(file)
 
+    #Create default keys if they don't exist
+    data.setdefault("subjects", [])
+    data.setdefault("timetables", [])
+    data.setdefault("completion_status", [])
+
 
 #Save data to the JSON file
 def save_data(data):
