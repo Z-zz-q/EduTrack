@@ -21,6 +21,9 @@ def load_users():
                     username,pwd_hash=line.split(",")# Split the line by comma into username and encrypted password
                     users[username]=pwd_hash# Store this pair into users dictionary
     return users
+def logout(current_user):
+    print(f"Goodbye{current_user}!You have looged out.")
+    return None
 
 
 
@@ -66,7 +69,8 @@ if __name__=="__main__":
         print("1.sign up")
         print("2.Log in")
         print("3.Change password")
-        print("4.Exit")
+        print("4.Logout")
+        print("f.Exit")
         choice=input("Choose: ")
         if choice=="1":
             sign_up()
@@ -75,6 +79,11 @@ if __name__=="__main__":
         elif choice=="3":
             change_password(current_user)
         elif choice=="4":
+            if current_user is None:
+                print("You are not logged in yet!Cannot logout.")
+            else:
+                current_user=logout(current_user)
+        elif choice=="5":
             print("Bye!")
             break
         else:
