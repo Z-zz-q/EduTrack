@@ -89,6 +89,8 @@ def upload_resource():
 
         connection.commit()  # Saves the new resource record
         connection.close()   # Closes the database connection
+        load_resources()     # Refreshes the resource list after a successful upload
+
 
         # Clears the form after a successful upload
         subject_var.set("")
@@ -107,6 +109,38 @@ def upload_resource():
             "Upload Failed",
             f"Could not upload this resource.\n{error}"
         )
+
+
+def load_resources():
+    """Loads active resources from the database into the table."""
+
+    # Removes old rows before loading the latest data
+    for item in resources_table.get_children():
+        resources_table.delete(item)
+
+    connection = sqlite3.connect(DATABASE_PATH)  # Connects to the database
+    cursor = connection.cursor()  # Creates a cursor to run SQL commands
+
+    # Gets only resources that have not been moved to the trash
+    cursor.execute("""
+        SELECT id, subject, resource_type, title, uploaded_at
+        FROM resources
+        WHERE is_deleted = 0
+        ORDER BY id DESC
+    """)
+
+    resources = cursor.fetchall()  # Gets all matching records
+    connection.close()  # Closes the database connection
+
+    # Adds each resource record as a row in the table
+    for resource in resources:
+        resources_table.insert(
+            "",
+            "end",
+            iid=resource[0],  # Uses the database ID as the row ID
+            values=resource
+        )
+
 
 
 def create_database():
@@ -192,6 +226,7 @@ def clear_resource(resource_id):
 
 create_database()  # Creates the database table when this file runs
 
+
 root = tk.Tk()                                          # Creates the main application window
 root.title("EduTrack - Study Resources Organizer")      # Sets the window title
 root.geometry("800x550")                                # Sets the starting window size
@@ -258,4 +293,44 @@ ttk.Button(
 
 form_frame.columnconfigure(1, weight=1)  # Lets input fields expand with the window
 
-root.mainloop()  # Keeps the window open and listens for user actions
+list_frame = ttk.LabelFrame(
+    main_frame,
+    text="Uploaded Resources",
+    padding=15
+)
+list_frame.pack(fill="both", expand=True, pady=(20, 0))
+
+columns = ("id", "subject", "type", "title", "uploaded")  # Defines table columns
+
+resources_table = ttk.Treeview(
+    list_frame,
+    columns=columns,
+    show="headings",
+    selectmode="browse"
+)
+
+resources_table.heading("id", text="ID")
+resources_table.heading("subject", text="Subject")
+resources_table.heading("type", text="Type")
+resources_table.heading("title", text="Title")
+resources_table.heading("uploaded", text="Uploaded At")
+
+resources_table.column("id", width=50, anchor="center")
+resources_table.column("subject", width=130)
+resources_table.column("type", width=150)
+resources_table.column("title", width=250)
+resources_table.column("uploaded", width=140)
+
+scrollbar = ttk.Scrollbar(
+    list_frame,
+    orient="vertical",
+    command=resources_table.yview
+)
+resources_table.configure(yscrollcommand=scrollbar.set)
+
+resources_table.pack(side="left", fill="both", expand=True)
+scrollbar.pack(side="right", fill="y")
+
+
+load_resources()  # Loads existing resources when the application starts
+root.mainloop()   # Keeps the window open and listens for user actions
