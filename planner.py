@@ -1,4 +1,3 @@
-import json
 import os
 
 Data_File = "planner_data.json"
