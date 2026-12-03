@@ -1,5 +1,7 @@
 import os #check if the file exists
 import hashlib #encrypt password with SHA256
+from menu import show_main_menu  # Imports the EduTrack main menu function
+
 def hash_password(password):
     encoded_text=password.encode("utf-8")# Convert password string to UTF-8 byte format for hashing
     sha_object=hashlib.sha256(encoded_text)# Create a SHA256 hash object with the byte data
@@ -39,11 +41,14 @@ def sign_up():
     print("Sign up  successful!")
 
 def login():
+    """Checks the username and password, then opens the main menu."""
+
     users=load_users()# Load all saved user data
     username=input("Username: ")
     password=input("password: ")
     if username in users and users[username]==hash_password(password):
         print("Login successsful!")
+        show_main_menu(username)  # Opens the menu for the logged-in user
         return username
     print("Invalid username or password")
     return None# Return None, means login failed
