@@ -1,6 +1,6 @@
-import os
+import sqlite3
 
-Data_File = "planner_data.json"
+DB_FILE = "edutrack.db"
 
 #Load data from the JSON file
 def load_data():
