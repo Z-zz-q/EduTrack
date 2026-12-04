@@ -1,19 +1,21 @@
-import json
-import os
+import sqlite3
 
-Data_File = "planner_data.json"
+DB_FILE = "edutrack.db"
 
-#Load data from the JSON file
-def load_data():
-    if not os.path.exists(Data_File):
-        return {
-            "subjects": []
-            "timetables": []
-            "completion_status": []
-        }
+#Connect to database
+def connect_db():
+    conn = sqlite3.connect(DB_FILE)
 
-    with open(Data_File, "r") as file:
-        return json.load(file)
+    #Create subjects table if it does not exist
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS subjects (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_name TEXT NOT NULL,
+            study_hours REAL NOT NULL
+        )
+    ''')
+
+    return conn
 
 
 #Save data to the JSON file
@@ -22,9 +24,8 @@ def save_data(data):
         json.dump(data, file, indent=4)
 
 
+#Add a new subject to the planner
 def add_subject():
-    #Load existing data
-    data = load_data()
 
     #Get subject name
     subject_name = input("Enter the subject name: ").strip()
@@ -35,24 +36,30 @@ def add_subject():
     try:
         #Get study hours
         study_hours = float(input("Enter study hours: "))
-        if study_hours < 0:
+        if study_hours <= 0:
             print("Study hours cannot be zero.")
             return
     except ValueError:
         print("Please enter a valid number.")
         return
 
-    #Store subject details
-    subject = {
-        "subject_name": subject_name,
-        "study_hours": study_hours
-    }
+    #Connect to the database
+    conn = connect_db()
 
-    #Add and save subject
-    data["subjects"].append(subject)
-    save_data(data)
+    #Insert subject into the database
+    conn.execute(
+        """
+        INSERT INTO subjects (subject_name, study_hours)
+        VALUES (?, ?)
+        """,
+        (subject_name, study_hours)
+    )
+    
+    conn.commit()  # Commit the changes
+    conn.close()  # Close the connection
 
     print(f"{subject_name} added successfully!")
+
 
 
 def view_subjects():
