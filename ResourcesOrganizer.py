@@ -143,6 +143,42 @@ def load_resources():
 
 
 
+
+def open_resource(event):
+    """Opens the selected study resource."""
+
+    selected_item = resources_table.selection()
+
+    if not selected_item:
+        return
+
+    resource_id = selected_item[0]
+
+    connection = sqlite3.connect(DATABASE_PATH)
+    cursor = connection.cursor()
+
+    cursor.execute(
+        "SELECT file_path FROM resources WHERE id = ?",
+        (resource_id,)
+    )
+
+    result = cursor.fetchone()
+    connection.close()
+
+    if result:
+        file_path = result[0]
+
+        if os.path.exists(file_path):
+            os.startfile(file_path)
+        else:
+            messagebox.showerror(
+                "File Not Found",
+                "The uploaded file cannot be found."
+            )
+
+
+
+
 def create_database():
     """Creates the table used to store uploaded resource information."""
 
@@ -329,6 +365,7 @@ scrollbar = ttk.Scrollbar(
 resources_table.configure(yscrollcommand=scrollbar.set)
 
 resources_table.pack(side="left", fill="both", expand=True)
+resources_table.bind("<Double-1>", open_resource)
 scrollbar.pack(side="right", fill="y")
 
 
