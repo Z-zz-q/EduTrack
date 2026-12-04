@@ -1,29 +1,53 @@
 import os #check if the file exists
 import hashlib #encrypt password with SHA256
+import sqlite3
 def hash_password(password):
-    encoded_text=password.encode("utf-8")# Convert password string to UTF-8 byte format for hashing
-    sha_object=hashlib.sha256(encoded_text)# Create a SHA256 hash object with the byte data
-    result=sha_object.hexdigest()# Convert hash value to hexadecimal string
+    encoded_text = password.encode("utf-8")
+    sha_object = hashlib.sha256(encoded_text)
+    result = sha_object.hexdigest()
     return result
 
+
+def init_db():
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS users (
+        username TEXT PRIMARY KEY,
+        password_hash TEXT
+    )
+    ''')
+    conn.commit()
+    conn.close()
+
+
 def save_users(user_data):
-    with open("users.txt","w",encoding="utf-8")as file:
-        for name,pwdh in user_data.items():# Loop through every username and password hash pair
-            file.write(f"{name},{pwdh}\n")
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+    for username, pwdh in user_data.items():
+        cursor.execute("""
+            REPLACE INTO users (username, password_hash)
+            VALUES (?, ?)
+        """, (username, pwdh))
+    conn.commit()
+    conn.close()
 
 def load_users():
-    users={}# Create empty dictionary to store username and password hash
-    if os.path.exists("users.txt"):# Check whether users.txt file exists
-        with open("users.txt","r",encoding="utf-8")as file:
-            for line in file:
-                line=line.strip()# Remove blank space and newline symbol of this line
-                if line:# Skip empty line, only process non-empty line
-                    username,pwd_hash=line.split(",")# Split the line by comma into username and encrypted password
-                    users[username]=pwd_hash# Store this pair into users dictionary
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+    cursor.execute("SELECT username, password_hash FROM users")
+    rows = cursor.fetchall()
+    conn.close()
+
+    users = {}
+    for uname, phash in rows:
+        users[uname] = phash
     return users
+
 def logout(current_user):
-    print(f"Goodbye{current_user}!You have looged out.")
+    print(f"Goodbye {current_user}! You have logged out.")
     return None
+
 
 
 
@@ -63,6 +87,7 @@ def change_password(logged_username):
     print("Password updated successfully")
 
 if __name__=="__main__":
+    init_db()
     current_user=None
     while True:
         print("\n====User Account====")
