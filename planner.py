@@ -1,4 +1,5 @@
 import sqlite3
+import os
 
 DB_FILE = "edutrack.db"
 
@@ -8,20 +9,29 @@ def connect_db():
 
     #Create subjects table if it does not exist
     conn.execute('''
-        CREATE TABLE IF NOT EXISTS subjects (
+        CREATE TABLE IF NOT EXISTS planner_subjects (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             subject_name TEXT NOT NULL,
             study_hours REAL NOT NULL
         )
     ''')
 
+    create_timetable_table(conn)
+
     return conn
 
+def create_timetable_table(conn):
 
-#Save data to the JSON file
-def save_data(data):
-    with open(Data_File, "w") as file:
-        json.dump(data, file, indent=4)
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS planner_timetable (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL,
+            day TEXT NOT NULL,
+            time TEXT NOT NULL,
+            FOREIGN KEY (subject_id) REFERENCES planner_subjects (id)
+        )
+    ''')
+
 
 
 #Add a new subject to the planner
@@ -49,7 +59,7 @@ def add_subject():
     #Insert subject into the database
     conn.execute(
         """
-        INSERT INTO subjects (subject_name, study_hours)
+        INSERT INTO planner_subjects (subject_name, study_hours)
         VALUES (?, ?)
         """,
         (subject_name, study_hours)
@@ -63,21 +73,54 @@ def add_subject():
 
 
 def view_subjects():
-    #Load saved subjects
-    data = load_data()
 
-    if not data["subjects"]:
+    #Connect to database
+    conn = connect_db()
+
+    #Retrive saved subjects from database
+    cursor = conn.execute(
+        "SELECT subject_name, study_hours FROM planner_subjects"
+        )
+
+    subjects = cursor.fetchall()
+    conn.close()
+
+    if not subjects:
         print("No subjects found.")
         return
 
-    print("\n===== Your Subjects =====")
+    print("\n==== Your Subjects ====")
 
-    #Display subjects with their study hours
-    for index, subject in enumerate(data["subjects"], start=1):
-        print(
-            f"{index}. {subject['subject_name']} "
-            f"- {subject['study_hours']} hours"
-            )
+    #Display subjects and study hours
+    for index, subject in enumerate(subjects, start=1):
+        print(f"{index}. {subject[0]} - {subject[1]} hours")
+
+
+#Generate timetable
+def generate_timetable():
+    conn = connect_db()
+
+    #Retrieve subjects and study hours from database
+    cursor = conn.execute(
+        "SELECT subject_name, study_hours FROM planner_subjects"
+    )
+    subjects = cursor.fetchall()
+
+    if not subjects:
+        print("No subjects found. Please add subjects first.")
+        conn.close()
+        return
+
+    #Remove previous timetable
+    conn.execute("DELETE FROM planner_timetable")
+
+    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+    #Available study time slots
+    time_slots = ["08:00", "10:00", "14:00", "16:00", "20:00"]
+
+    day_count = [0] * 7
+
 
 #Test
 if __name__ == "__main__":
