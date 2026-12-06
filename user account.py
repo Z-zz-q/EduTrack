@@ -97,7 +97,7 @@ if __name__=="__main__":
     current_user=None
     while True:
         print("\n====User Account====")
-        print("1.sign up")
+        print("1.Sign up")
         print("2.Log in")
         print("3.Change password")
         print("4.Logout")
