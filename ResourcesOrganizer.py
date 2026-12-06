@@ -260,12 +260,202 @@ def clear_resource(resource_id):
     connection.commit()
     connection.close()
 
+
+# Stores the Trash table window
+trash_table = None
+
+
+def load_trash():
+    """Loads deleted resources into the Trash table."""
+
+    if trash_table is None or not trash_table.winfo_exists():
+        return
+
+    # Clears the old records
+    for item in trash_table.get_children():
+        trash_table.delete(item)
+
+    connection = sqlite3.connect(DATABASE_PATH)
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT id, subject, resource_type, title, deleted_at
+        FROM resources
+        WHERE is_deleted = 1
+        ORDER BY id DESC
+    """)
+
+    resources = cursor.fetchall()
+    connection.close()
+
+    # Displays deleted resources
+    for resource in resources:
+        trash_table.insert(
+            "",
+            "end",
+            iid=resource[0],
+            values=resource
+        )
+
+
+def delete_selected_resource():
+    """Moves the selected resource into the Trash."""
+
+    selected = resources_table.selection()
+
+    if not selected:
+        messagebox.showwarning(
+            "No Selection",
+            "Please select a resource first."
+        )
+        return
+
+    resource_id = int(selected[0])
+
+    confirm = messagebox.askyesno(
+        "Move to Trash",
+        "Are you sure you want to move this resource to Trash?"
+    )
+
+    if confirm:
+        move_to_trash(resource_id)
+        load_resources()
+        load_trash()
+
+
+def restore_selected_resource():
+    """Restores the selected resource from Trash."""
+
+    selected = trash_table.selection()
+
+    if not selected:
+        messagebox.showwarning(
+            "No Selection",
+            "Please select a resource to restore."
+        )
+        return
+
+    resource_id = int(selected[0])
+
+    restore_resource(resource_id)
+
+    load_trash()
+    load_resources()
+
+    messagebox.showinfo(
+        "Restored",
+        "Resource restored successfully."
+    )
+
+
+def permanently_delete_selected():
+    """Permanently deletes the selected resource."""
+
+    selected = trash_table.selection()
+
+    if not selected:
+        messagebox.showwarning(
+            "No Selection",
+            "Please select a resource first."
+        )
+        return
+
+    resource_id = int(selected[0])
+
+    confirm = messagebox.askyesno(
+        "Permanently Delete",
+        "This will permanently delete the file. Continue?"
+    )
+
+    if confirm:
+        clear_resource(resource_id)
+        load_trash()
+
+        messagebox.showinfo(
+            "Deleted",
+            "Resource permanently deleted."
+        )
+
+
+def show_trash():
+    """Opens the Trash window."""
+
+    global trash_table
+
+    trash_window = tk.Toplevel(root)
+    trash_window.title("EduTrack - Recycle Bin")
+    trash_window.geometry("750x450")
+
+    main_frame = ttk.Frame(trash_window, padding=20)
+    main_frame.pack(fill="both", expand=True)
+
+    ttk.Label(
+        main_frame,
+        text="Recycle Bin",
+        font=("Arial", 18, "bold")
+    ).pack(anchor="w", pady=(0, 15))
+
+    columns = (
+        "id", "subject", "type", "title", "deleted"
+    )
+
+    trash_table = ttk.Treeview(
+        main_frame,
+        columns=columns,
+        show="headings",
+        selectmode="browse"
+    )
+
+    headings = {
+        "id": "ID",
+        "subject": "Subject",
+        "type": "Type",
+        "title": "Title",
+        "deleted": "Deleted At"
+    }
+
+    for column, heading in headings.items():
+        trash_table.heading(column, text=heading)
+
+    trash_table.column("id", width=45, anchor="center")
+    trash_table.column("subject", width=120)
+    trash_table.column("type", width=130)
+    trash_table.column("title", width=220)
+    trash_table.column("deleted", width=140)
+
+    trash_table.pack(
+        fill="both",
+        expand=True,
+        pady=(0, 15)
+    )
+
+    button_frame = ttk.Frame(main_frame)
+    button_frame.pack(fill="x")
+
+    ttk.Button(
+        button_frame,
+        text="Restore Resource",
+        command=restore_selected_resource
+    ).pack(side="left", padx=5)
+
+    ttk.Button(
+        button_frame,
+        text="Permanently Delete",
+        command=permanently_delete_selected
+    ).pack(side="left", padx=5)
+
+    load_trash()
+
+
+
+
+
 create_database()  # Creates the database table when this file runs
 
 
 root = tk.Tk()                                          # Creates the main application window
 root.title("EduTrack - Study Resources Organizer")      # Sets the window title
-root.geometry("800x550")                                # Sets the starting window size
+root.geometry("800x620")                                # Sets the starting window size
 
 subject_var = tk.StringVar()                            # Stores the subject entered by the user
 resource_type_var = tk.StringVar(value="Notes")         # Stores the selected resource type
@@ -328,6 +518,25 @@ ttk.Button(
 ).grid(row=4, column=2, sticky="e", pady=(10, 0))
 
 form_frame.columnconfigure(1, weight=1)  # Lets input fields expand with the window
+
+# Resource management buttons
+action_frame = ttk.Frame(main_frame)
+action_frame.pack(fill="x", pady=10)
+
+ttk.Button(
+    action_frame,
+    text="Move to Trash",
+    command=delete_selected_resource,
+    width=20
+).pack(side="left", padx=5)
+
+ttk.Button(
+    action_frame,
+    text="View Recycle Bin",
+    command=show_trash,
+    width=20
+).pack(side="left", padx=5)
+
 
 list_frame = ttk.LabelFrame(
     main_frame,
