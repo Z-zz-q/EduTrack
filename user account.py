@@ -1,25 +1,27 @@
-import os #check if the file exists
-import hashlib #encrypt password with SHA256
+import os
+import hashlib
 import sqlite3
-from menu import show_main_menu  # Imports the EduTrack main menu function
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+from menu import show_main_menu
 
 
 def hash_password(password):
     encoded_text = password.encode("utf-8")
     sha_object = hashlib.sha256(encoded_text)
-    result = sha_object.hexdigest()
-    return result
+    return sha_object.hexdigest()
 
 
 def init_db():
     conn = sqlite3.connect("users.db")
     cursor = conn.cursor()
-    cursor.execute('''
+    cursor.execute("""
     CREATE TABLE IF NOT EXISTS users (
         username TEXT PRIMARY KEY,
         password_hash TEXT
     )
-    ''')
+    """)
     conn.commit()
     conn.close()
 
@@ -29,11 +31,12 @@ def save_users(user_data):
     cursor = conn.cursor()
     for username, pwdh in user_data.items():
         cursor.execute("""
-            REPLACE INTO users (username, password_hash)
-            VALUES (?, ?)
+        REPLACE INTO users (username, password_hash)
+        VALUES (?, ?)
         """, (username, pwdh))
     conn.commit()
     conn.close()
+
 
 def load_users():
     conn = sqlite3.connect("users.db")
@@ -41,81 +44,200 @@ def load_users():
     cursor.execute("SELECT username, password_hash FROM users")
     rows = cursor.fetchall()
     conn.close()
-
     users = {}
     for uname, phash in rows:
         users[uname] = phash
     return users
 
-def logout(current_user):
-    print(f"Goodbye {current_user}! You have logged out.")
-    return None
 
+# ========== APP main ==========
+class UserApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("EduTrack - User Account")
 
+        
+        self.root.state("zoomed")
 
+        
+        self.root.resizable(True, True)
 
-def sign_up():
-    users=load_users()
-    username=input("Enter your username:")
-    if username in users:
-        print("username already exists!")
-        return
-    password=input("Enter password:")
-    users[username]=hash_password(password)# Encrypt password and add new user into users dictionary
-    save_users(users)# Save updated users dictionary back to text file
-    print("Sign up  successful!")
+        
+        self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
 
-def login():
-    """Checks the username and password, then opens the main menu."""
+        self.current_user = None
 
-    users=load_users()# Load all saved user data
-    username=input("Username: ")
-    password=input("password: ")
-    if username in users and users[username]==hash_password(password):
-        print("Login successsful!")
-        show_main_menu(username)  # Opens the menu for the logged-in user
-        return username
-    print("Invalid username or password")
-    return None# Return None, means login failed
+        
+        outer_frame = tk.Frame(self.root)
+        outer_frame.grid(row=0, column=0, sticky="nsew")
+        outer_frame.columnconfigure(0, weight=1)
+        outer_frame.rowconfigure(0, weight=1)
 
-def change_password(logged_username):
-    if not logged_username:
-        print("Please log in first")
-        return
-    users=load_users()# Reload latest user data
-    old_pass=input("Enter old password:")
-    if users[logged_username]!=hash_password(old_pass):
-       print("Old password is incorrect")
-       return
-    new_pass=input("Enter new password:")
-    users[logged_username]=hash_password(new_pass)
-    save_users(users)
-    print("Password updated successfully")
+        
+        center_frame = tk.Frame(outer_frame)
+        center_frame.grid(row=0, column=0)
 
-if __name__=="__main__":
-    init_db()
-    current_user=None
-    while True:
-        print("\n====User Account====")
-        print("1.Sign up")
-        print("2.Log in")
-        print("3.Change password")
-        print("4.Logout")
-        print("5.Exit")
-        choice=input("Choose: ")
-        if choice=="1":
-            sign_up()
-        elif choice=="2":
-            current_user=login()
-        elif choice=="3":
-            change_password(current_user)
-        elif choice=="4":
-            if current_user is None:
-                print("You are not logged in yet!Cannot logout.")
+        
+        title_label = tk.Label(
+            center_frame,
+            text="==== User Account ====",
+            font=("Arial", 18, "bold")
+        )
+        title_label.grid(row=0, column=0, pady=(0, 40))
+
+        
+        btn_config = {
+            "width": 30,
+            
+        }
+
+        ttk.Button(
+            center_frame,
+            text="Sign up",
+            command=self.signup_popup,
+            **btn_config
+        ).grid(row=1, column=0, pady=12)
+
+        ttk.Button(
+            center_frame,
+            text="Log in",
+            command=self.login_popup,
+            **btn_config
+        ).grid(row=2, column=0, pady=12)
+
+        ttk.Button(
+            center_frame,
+            text="Change Password",
+            command=self.change_pass_popup,
+            **btn_config
+        ).grid(row=3, column=0, pady=12)
+
+        ttk.Button(
+            center_frame,
+            text="Log out",
+            command=self.logout,
+            **btn_config
+        ).grid(row=4, column=0, pady=12)
+
+        ttk.Button(
+            center_frame,
+            text="Exit",
+            command=self.root.destroy,
+            **btn_config
+        ).grid(row=5, column=0, pady=12)
+
+    # -------- signup window--------
+    def signup_popup(self):
+        win = tk.Toplevel()
+        win.title("Sign Up")
+        win.geometry("280x160")
+
+        ttk.Label(win, text="Username:").grid(row=0, column=0, pady=4)
+        entry_user = ttk.Entry(win)
+        entry_user.grid(row=0, column=1)
+
+        ttk.Label(win, text="Password:").grid(row=1, column=0, pady=4)
+        entry_pwd = ttk.Entry(win, show="*")
+        entry_pwd.grid(row=1, column=1)
+
+        def do_signup():
+            username = entry_user.get().strip()
+            password = entry_pwd.get()
+            users = load_users()
+
+            if username in users:
+                messagebox.showerror("Error", "Username already exists!")
+                return
+            if username == "" or password == "":
+                messagebox.showerror("Error", "Cannot empty!")
+                return
+
+            users[username] = hash_password(password)
+            save_users(users)
+            messagebox.showinfo("Success", "Sign up successful!")
+            win.destroy()
+
+        ttk.Button(win, text="Register", command=do_signup).grid(row=2, column=0, columnspan=2, pady=4)
+
+    # -------- window--------
+    def login_popup(self):
+        win = tk.Toplevel()
+        win.title("Log In")
+        win.geometry("280x160")
+
+        ttk.Label(win, text="Username:").grid(row=0, column=0, pady=4)
+        entry_user = ttk.Entry(win)
+        entry_user.grid(row=0, column=1)
+
+        ttk.Label(win, text="Password:").grid(row=1, column=0, pady=4)
+        entry_pwd = ttk.Entry(win, show="*")
+        entry_pwd.grid(row=1, column=1)
+
+        def do_login():
+            username = entry_user.get().strip()
+            password = entry_pwd.get()
+            users = load_users()
+
+            if username in users and users[username] == hash_password(password):
+                self.current_user = username
+                messagebox.showinfo("Login Success!", f"Welcome {username}!")
+                win.destroy()
+                self.root.destroy()
+                show_main_menu(username)  
             else:
-                current_user=logout(current_user)
-        elif choice=="5":
-            print("Bye!")
-            break
-        else:
-            print("Invalid option")
+                messagebox.showerror("Failed", "Invalid username or password!")
+
+        ttk.Button(win, text="Login", command=do_login).grid(row=2, column=0, columnspan=2, pady=4)
+
+    # -------- change password--------
+    def change_pass_popup(self):
+        if self.current_user is None:
+            messagebox.showwarning("Oops", "Please log in first!")
+            return
+
+        win = tk.Toplevel()
+        win.title("Change Password")
+        win.geometry("300x180")
+
+        ttk.Label(win, text="Old Password:").grid(row=0, column=0, pady=4)
+        entry_old = ttk.Entry(win, show="*")
+        entry_old.grid(row=0, column=1)
+
+        ttk.Label(win, text="New Password:").grid(row=1, column=0, pady=4)
+        entry_new = ttk.Entry(win, show="*")
+        entry_new.grid(row=1, column=1)
+
+        def do_change():
+            old_pwd = entry_old.get()
+            new_pwd = entry_new.get()
+            users = load_users()
+
+            if users[self.current_user] != hash_password(old_pwd):
+                messagebox.showerror("Wrong", "Old password is incorrect!")
+                return
+            if new_pwd == "":
+                messagebox.showerror("Error", "New password cannot empty!")
+                return
+
+            users[self.current_user] = hash_password(new_pwd)
+            save_users(users)
+            messagebox.showinfo("Success", "Password updated successfully!")
+            win.destroy()
+
+        ttk.Button(win, text="Update", command=do_change).grid(row=2, column=0, columnspan=2, pady=4)
+
+    # -------- logout --------
+    def logout(self):
+        if self.current_user is None:
+            messagebox.showinfo("", "You haven't logged in yet!")
+            return
+        messagebox.showinfo("Goodbye", f"You have logged out, {self.current_user}!")
+        self.current_user = None
+
+
+if __name__ == "__main__":
+    init_db()
+    root = tk.Tk()
+    app = UserApp(root)
+    root.mainloop()
