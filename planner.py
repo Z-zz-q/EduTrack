@@ -1,4 +1,5 @@
 import sqlite3
+import tkinter as tk
 import os
 
 DB_FILE = "edutrack.db"
@@ -121,24 +122,95 @@ def generate_timetable():
 
     day_count = [0] * 7
 
+    for subject_name, study_hours in subjects:
 
-#Test
+        remaining_hours = study_hours
+
+        while remaining_hours > 0:
+            #Arrange 2 hour for each session
+            duration = min(remaining_hours, 2)
+
+            #Find the day with the fewest study sessions
+            day_index = day_count.index(min(day_count))
+            day = days[day_index]
+
+            #Select an available time slot
+            slot_index = day_count[day_index]
+
+            if slot_index >= len(time_slots):
+                print("Not enough available time slots.")
+                conn.close()
+                return
+
+            start_time = time_slots[slot_index]
+
+            start_hour, start_minute = map(int, start_time.split(":"))
+            end_minute = (start_hour * 60 + start_minute + int(duration * 60))
+            end_hour = end_minute // 60
+            end_minute = end_minute % 60
+
+            end_time = f"{end_hour:02d}:{end_minute:02d}"
+
+            conn.execute("""
+                INSERT INTO planner_timetable
+                (subject_id, day, time)
+                VALUES (?, ?, ?, ?)
+            """, (subject_name, day, start_time, end_time))
+
+            day_count[day_index] += 1
+            remaining_hours -= duration
+
+        conn.commit()
+        conn.close()
+
+        print("Timetable generated successfully!")
+
+
+
+#UI
+window = tk.Tk()
+window.title("Study Planner")
+window.geometry("350x400")
+
+tk.Label(window, text="Subject Name:").pack()
+subject_entry = tk.Entry(window)
+subject_entry.pack()
+
+tk.Label(window, text="Study Hours:").pack()
+hours_entry = tk.Entry(window)
+hours_entry.pack()
+
+tk.Button(window, text="Add Subject").pack()
+tk.Button(window, text="View Subjects").pack()
+
+tk.Button(window, text="Generate Timetable").pack()
+
+window.mainloop()
+
+
+#Main
 if __name__ == "__main__":
+    create_ui()
+                    
 
-    while True:
-        print("\n===== Study Planner =====")
-        print("1. Add Subject")
-        print("2. View Subjects")
-        print("3. Exit")
 
-        choice = input("Enter your choice: ") #Get user input
+##Test
+#if __name__ == "__main__":
 
-        if choice == "1":
-            add_subject()
-        elif choice == "2":
-            view_subjects()
-        elif choice == "3":
-            print("Exiting the planner. Goodbye!")
-            break
-        else:
-            print("Invalid choice. Please try again.")
+    #while True:
+        #print("\n===== Study Planner =====")
+        #print("1. Add Subject")
+        #print("2. View Subjects")
+        #print("3. Exit")
+
+        #choice = input("Enter your choice: ") #Get user input
+
+        #if choice == "1":
+            #add_subject()
+        #elif choice == "2":
+            #view_subjects()
+        #elif choice == "3":
+            #print("Exiting the planner. Goodbye!")
+            #break
+        #else:
+            #print("Invalid choice. Please try again.")
