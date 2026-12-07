@@ -1,8 +1,9 @@
 import sqlite3
 import tkinter as tk
+from tkinter import messagebox
 import os
 
-DB_FILE = "edutrack.db"
+DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
 
 #Connect to database
 def connect_db():
@@ -17,84 +18,82 @@ def connect_db():
         )
     ''')
 
-    create_timetable_table(conn)
-
-    return conn
-
-def create_timetable_table(conn):
-
     conn.execute('''
         CREATE TABLE IF NOT EXISTS planner_timetable (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            subject_id INTEGER NOT NULL,
+            subject_name TEXT NOT NULL,
             day TEXT NOT NULL,
-            time TEXT NOT NULL,
-            FOREIGN KEY (subject_id) REFERENCES planner_subjects (id)
+            time TEXT NOT NULL
         )
     ''')
 
+    return conn
 
 
 #Add a new subject to the planner
 def add_subject():
+    subject_name = subject_entry.get().strip() #Get subject name
 
-    #Get subject name
-    subject_name = input("Enter the subject name: ").strip()
     if not subject_name:
-        print("Subject name cannot be empty.")
+        messagebox.showerror("Error", "Subject name cannot be empty.")
         return
 
     try:
-        #Get study hours
-        study_hours = float(input("Enter study hours: "))
+        study_hours = float(hours_entry.get()) #Get study hours
+
         if study_hours <= 0:
-            print("Study hours cannot be zero.")
+            messagebox.showerror("Error", "Study hours cannot be zero.")
             return
+
     except ValueError:
-        print("Please enter a valid number.")
+        messagebox.showerror("Error", "Please enter a valid number.")
         return
 
     #Connect to the database
     conn = connect_db()
 
     #Insert subject into the database
-    conn.execute(
-        """
+    conn.execute("""
         INSERT INTO planner_subjects (subject_name, study_hours)
         VALUES (?, ?)
-        """,
-        (subject_name, study_hours)
+    """, (subject_name, study_hours)
     )
     
     conn.commit()  # Commit the changes
     conn.close()  # Close the connection
 
-    print(f"{subject_name} added successfully!")
+    subject_entry.delete(0, tk.END)  # Clear the subject entry field
+    hours_entry.delete(0, tk.END)  # Clear the hours entry field
+
+    messagebox.showinfo("Success", f"{subject_name} added successfully!")
 
 
-
+#View subject
 def view_subjects():
 
     #Connect to database
     conn = connect_db()
 
     #Retrive saved subjects from database
-    cursor = conn.execute(
-        "SELECT subject_name, study_hours FROM planner_subjects"
-        )
+    cursor = conn.execute("""
+        SELECT subject_name, study_hours FROM planner_subjects
+    """)
 
     subjects = cursor.fetchall()
     conn.close()
 
-    if not subjects:
-        print("No subjects found.")
-        return
+    output.delete(1.0, tk.END)  # Clear previous output
+    output.insert(tk.END, "==== Your Subjects ====\n\n")
 
-    print("\n==== Your Subjects ====")
+    if not subjects:
+        output.insert(tk.END, "No subjects found.")
+        return
 
     #Display subjects and study hours
     for index, subject in enumerate(subjects, start=1):
-        print(f"{index}. {subject[0]} - {subject[1]} hours")
+        output.insert(
+            tk.END, f"{index}. {subject[0]} - {subject[1]} hours\n"
+            )
 
 
 #Generate timetable
@@ -108,8 +107,8 @@ def generate_timetable():
     subjects = cursor.fetchall()
 
     if not subjects:
-        print("No subjects found. Please add subjects first.")
         conn.close()
+        messagebox.showerror("Error", "No subjects found. Please add subjects first.")
         return
 
     #Remove previous timetable
@@ -132,16 +131,17 @@ def generate_timetable():
 
             #Find the day with the fewest study sessions
             day_index = day_count.index(min(day_count))
-            day = days[day_index]
 
             #Select an available time slot
             slot_index = day_count[day_index]
 
             if slot_index >= len(time_slots):
-                print("Not enough available time slots.")
+                conn.rollback()
                 conn.close()
+                messagebox.showerror("Error", f"Not enough time slots available for {subject_name}.")
                 return
 
+            day = days[day_index]
             start_time = time_slots[slot_index]
 
             start_hour, start_minute = map(int, start_time.split(":"))
@@ -150,27 +150,60 @@ def generate_timetable():
             end_minute = end_minute % 60
 
             end_time = f"{end_hour:02d}:{end_minute:02d}"
+            session_time = f"{start_time} - {end_time}"
 
             conn.execute("""
                 INSERT INTO planner_timetable
-                (subject_id, day, time)
-                VALUES (?, ?, ?, ?)
-            """, (subject_name, day, start_time, end_time))
+                (subject_name, day, time)
+                VALUES (?, ?, ?)
+            """, (subject_name, day, session_time))
 
             day_count[day_index] += 1
             remaining_hours -= duration
 
-        conn.commit()
-        conn.close()
+    conn.commit()
+    conn.close()
 
-        print("Timetable generated successfully!")
+    messagebox.showinfo("Success", "Timetable generated successfully!")
 
 
+#View timetable
+def view_timetable():
+    conn = connect_db()
+
+    #Retrieve timetable from database
+    cursor = conn.execute(
+        "SELECT subject_name, day, time FROM planner_timetable"
+    )
+
+    timetable = cursor.fetchall()
+    conn.close()
+
+    output.delete(1.0, tk.END)  # Clear previous output
+    output.insert(tk.END, "==== Your Timetable ====\n\n")
+
+    if not timetable:
+        output.insert(tk.END, "No timetable found.")
+        return
+
+    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+    #Display timetable
+    for day in days:
+        output.insert(tk.END, f"{day}\n")
+
+        for subject, timetable_day, time in timetable:
+            if timetable_day == day:
+                output.insert(tk.END, f"  {time} - {subject}\n")
+
+        output.insert(tk.END, "\n")
 
 #UI
 window = tk.Tk()
 window.title("Study Planner")
-window.geometry("350x400")
+window.geometry("400x550")
+
+tk.Label(window, text="Study Planner", font=("Helvetica", 16)).pack(pady=10)
 
 tk.Label(window, text="Subject Name:").pack()
 subject_entry = tk.Entry(window)
@@ -180,18 +213,16 @@ tk.Label(window, text="Study Hours:").pack()
 hours_entry = tk.Entry(window)
 hours_entry.pack()
 
-tk.Button(window, text="Add Subject").pack()
-tk.Button(window, text="View Subjects").pack()
-
-tk.Button(window, text="Generate Timetable").pack()
+tk.Button(window, text="Add Subject", command=add_subject).pack(pady=10)
+tk.Button(window, text="View Subjects", command=view_subjects).pack(pady=10)
+tk.Button(window, text="Generate Timetable", command=generate_timetable).pack(pady=10)
+tk.Button(window, text="View Timetable", command=view_timetable).pack(pady=10)
+output = tk.Text(window, height=10, width=40)
+output.pack(pady=10)
 
 window.mainloop()
 
-
-#Main
-if __name__ == "__main__":
-    create_ui()
-                    
+            
 
 
 ##Test
