@@ -6,7 +6,7 @@ from tkinter import ttk, messagebox
 
 from menu import show_main_menu
 
-
+#------hashpassword-----
 def hash_password(password):
     encoded_text = password.encode("utf-8")
     sha_object = hashlib.sha256(encoded_text)
