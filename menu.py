@@ -105,7 +105,7 @@ def show_main_menu(username="Student"):
     ttk.Button(
         main_frame,
         text="Log Out",
-        command=lambda: open_feature("user_account.py", root),
+        command=lambda: open_feature("user account.py", root),
         width=20
     ).pack(pady=(35, 0))
 
