@@ -8,18 +8,48 @@ from tkinter import messagebox, ttk  # Provides styled widgets and pop-up messag
 PROJECT_DIR = Path(__file__).resolve().parent  # Gets the EduTrack project folder
 
 
-def open_feature(filename):
-    """Opens another EduTrack feature in a separate window."""
 
-    feature_path = PROJECT_DIR / filename  # Creates the full path to the feature file
+def open_feature(filename, root):
+    """Hides the main menu and opens another feature."""
+
+    feature_path = PROJECT_DIR / filename
 
     if feature_path.exists():
-        subprocess.Popen([sys.executable, str(feature_path)])  # Runs the selected Python file
+
+        # Hides the Main Menu
+        root.withdraw()
+
+        try:
+            # Opens the selected feature
+            process = subprocess.Popen(
+                [sys.executable, str(feature_path)]
+            )
+
+            # Checks whether the feature is still running
+            def check_feature():
+                if process.poll() is None:
+                    root.after(500, check_feature)
+
+                else:
+                    # Shows the Main Menu again
+                    root.deiconify()
+
+            root.after(500, check_feature)
+
+        except OSError as error:
+            root.deiconify()
+
+            messagebox.showerror(
+                "Error",
+                f"Could not open {filename}.\n{error}"
+            )
+
     else:
         messagebox.showerror(
             "Feature Not Found",
             f"Could not find {filename}."
         )
+
 
 
 def show_main_menu(username="Student"):
@@ -51,14 +81,14 @@ def show_main_menu(username="Student"):
     ttk.Button(
         button_frame,
         text="Study Planner",
-        command=lambda: open_feature("planner.py"),
+        command=lambda: open_feature("planner.py", root),
         width=30
     ).pack(pady=8)
 
     ttk.Button(
         button_frame,
         text="Study Resources Organizer",
-        command=lambda: open_feature("ResourcesOrganizer.py"),
+        command=lambda: open_feature("ResourcesOrganizer.py", root),
         width=30
     ).pack(pady=8)
 
@@ -75,7 +105,7 @@ def show_main_menu(username="Student"):
     ttk.Button(
         main_frame,
         text="Log Out",
-        command=root.destroy,  # Closes the menu window
+        command=lambda: open_feature("user_account.py", root),
         width=20
     ).pack(pady=(35, 0))
 
