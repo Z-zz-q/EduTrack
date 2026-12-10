@@ -1,5 +1,26 @@
 {
-    "subjects": [],
+    "subjects": [
+        {
+            "subject_name": "Math",
+            "study_hours": 2.0
+        },
+        {
+            "subject_name": "Bio",
+            "study_hours": 1.5
+        },
+        {
+            "subject_name": "abc",
+            "study_hours": 999.0
+        },
+        {
+            "subject_name": "aaa",
+            "study_hours": 0.5
+        },
+        {
+            "subject_name": "qwer",
+            "study_hours": 0.0
+        }
+    ],
     "timetable": [],
     "completion_status": []
 }
