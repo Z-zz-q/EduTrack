@@ -68,7 +68,7 @@ def logout(root):
     else:
         messagebox.showerror(
             "File Not Found",
-            "Could not find user_account.py."
+            "Could not find user account.py."
         )
         
 

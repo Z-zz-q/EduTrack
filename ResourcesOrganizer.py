@@ -126,7 +126,7 @@ def load_resources():
         SELECT id, subject, resource_type, title, uploaded_at
         FROM resources
         WHERE is_deleted = 0
-        ORDER BY id DESC
+        ORDER BY subject COLLATE NOCASE ASC, id DESC
     """)
 
     resources = cursor.fetchall()  # Gets all matching records
@@ -138,7 +138,7 @@ def load_resources():
             "",
             "end",
             iid=resource[0],  # Uses the database ID as the row ID
-            values=resource
+            values=resource[1:]
         )
 
 
@@ -294,7 +294,7 @@ def load_trash():
             "",
             "end",
             iid=resource[0],
-            values=resource
+            values=resource[1:]
         )
 
 
@@ -396,7 +396,7 @@ def show_trash():
     ).pack(anchor="w", pady=(0, 15))
 
     columns = (
-        "id", "subject", "type", "title", "deleted"
+        "subject", "type", "title", "deleted"
     )
 
     trash_table = ttk.Treeview(
@@ -407,7 +407,6 @@ def show_trash():
     )
 
     headings = {
-        "id": "ID",
         "subject": "Subject",
         "type": "Type",
         "title": "Title",
@@ -417,7 +416,6 @@ def show_trash():
     for column, heading in headings.items():
         trash_table.heading(column, text=heading)
 
-    trash_table.column("id", width=45, anchor="center")
     trash_table.column("subject", width=120)
     trash_table.column("type", width=130)
     trash_table.column("title", width=220)
@@ -545,7 +543,7 @@ list_frame = ttk.LabelFrame(
 )
 list_frame.pack(fill="both", expand=True, pady=(20, 0))
 
-columns = ("id", "subject", "type", "title", "uploaded")  # Defines table columns
+columns = ("subject", "type", "title", "uploaded")  # Defines table columns
 
 resources_table = ttk.Treeview(
     list_frame,
@@ -554,13 +552,11 @@ resources_table = ttk.Treeview(
     selectmode="browse"
 )
 
-resources_table.heading("id", text="ID")
 resources_table.heading("subject", text="Subject")
 resources_table.heading("type", text="Type")
 resources_table.heading("title", text="Title")
 resources_table.heading("uploaded", text="Uploaded At")
 
-resources_table.column("id", width=50, anchor="center")
 resources_table.column("subject", width=130)
 resources_table.column("type", width=150)
 resources_table.column("title", width=250)
