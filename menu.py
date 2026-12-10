@@ -52,6 +52,27 @@ def open_feature(filename, root):
 
 
 
+def logout(root):
+    """Closes Main Menu and returns to User Account."""
+
+    feature_path = PROJECT_DIR / "user account.py"
+
+    if feature_path.exists():
+        try:
+            subprocess.Popen([sys.executable, str(feature_path)])
+            root.destroy()  # Completely closes Main Menu
+
+        except OSError as error:
+            messagebox.showerror("Error", str(error))
+
+    else:
+        messagebox.showerror(
+            "File Not Found",
+            "Could not find user_account.py."
+        )
+        
+
+
 def show_main_menu(username="Student"):
     """Displays the main menu after a user logs in."""
 
@@ -105,7 +126,7 @@ def show_main_menu(username="Student"):
     ttk.Button(
         main_frame,
         text="Log Out",
-        command=lambda: open_feature("user account.py", root),
+        command=lambda: logout(root),
         width=20
     ).pack(pady=(35, 0))
 
