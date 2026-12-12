@@ -34,6 +34,7 @@ def upload_resource():
     subject = subject_var.get().strip()          # Gets and cleans the subject name
     resource_type = resource_type_var.get()      # Gets the selected resource category
     title = title_var.get().strip()              # Gets and cleans the resource title
+    tags = tags_var.get().strip()
     source_path = Path(selected_file_var.get())  # Gets the selected file path
 
     # Checks that all required fields have been completed
@@ -63,7 +64,7 @@ def upload_resource():
     if destination_path.exists():
         messagebox.showwarning(
             "File Already Exists",
-            "A file with this name already exists in this category."
+            f"This file already exists:\n\n{destination_path}"
         )
         return
 
@@ -76,14 +77,15 @@ def upload_resource():
         # Saves the uploaded resource information in the resources table
         cursor.execute("""
             INSERT INTO resources (
-                subject, resource_type, title, file_path, uploaded_at
+                subject, resource_type, title, file_path, tags, uploaded_at
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?)
         """, (
             subject,
             resource_type,
             title,
             str(destination_path),
+            tags,
             datetime.now().strftime("%Y-%m-%d %H:%M")
         ))
 
@@ -97,6 +99,8 @@ def upload_resource():
         resource_type_var.set("Notes")
         title_var.set("")
         selected_file_var.set("")
+        tags_var.set("")
+        
 
         messagebox.showinfo(
             "Upload Complete",
@@ -127,7 +131,7 @@ def load_resources():
 
     # Starts with active resources only
     query = """
-        SELECT id, subject, resource_type, title, uploaded_at
+        SELECT id, subject, resource_type, title ,tags, uploaded_at
         FROM resources
         WHERE is_deleted = 0
     """
@@ -213,9 +217,21 @@ def create_database():
             file_path TEXT NOT NULL,
             uploaded_at TEXT NOT NULL,
             is_deleted INTEGER NOT NULL DEFAULT 0,
-            deleted_at TEXT
+            deleted_at TEXT,
+            tags TEXT NOT NULL DEFAULT ''
         )
     """)
+
+    # Checks whether the tags column already exists
+    cursor.execute("PRAGMA table_info(resources)")
+    columns = [column[1] for column in cursor.fetchall()]
+
+    # Adds the tags column to an existing database
+    if "tags" not in columns:
+        cursor.execute("""
+            ALTER TABLE resources
+            ADD COLUMN tags TEXT NOT NULL DEFAULT ''
+        """)
 
     connection.commit()        # Saves the table creation
     connection.close()         # Closes the database connection
@@ -259,25 +275,38 @@ def clear_resource(resource_id):
     connection = sqlite3.connect(DATABASE_PATH)
     cursor = connection.cursor()
 
-    cursor.execute(
-        "SELECT file_path FROM resources WHERE id = ?", 
-        (resource_id,)
-        )
-    result = cursor.fetchone()  # gets the saved file path
-
-    if result:
-        file_path = Path(result[0])   # converts the file path into a Path object
-
-        if file_path.exists():
-            file_path.unlink()  # permanently deletes the uploaded file
-
-    cursor.execute(
-        "DELETE FROM resources WHERE id = ?", 
-        (resource_id,)
+    try:
+        cursor.execute(
+            "SELECT file_path FROM resources WHERE id = ?",
+            (resource_id,)
         )
 
-    connection.commit()
-    connection.close()
+        result = cursor.fetchone()
+
+        if result:
+            file_path = Path(result[0])
+
+            # Deletes the physical file if it still exists
+            if file_path.exists():
+                file_path.unlink()
+
+            # Deletes the database record
+            cursor.execute(
+                "DELETE FROM resources WHERE id = ?",
+                (resource_id,)
+            )
+
+        connection.commit()
+
+    except (OSError, sqlite3.Error) as error:
+        connection.rollback()
+        messagebox.showerror(
+            "Delete Failed",
+            f"Could not permanently delete this resource.\n{error}"
+        )
+
+    finally:
+        connection.close()
 
 
 # Stores the Trash table window
@@ -396,14 +425,25 @@ def permanently_delete_selected():
         )
 
 
+
 def show_trash():
-    """Opens the Trash window."""
+    """Opens the Trash window and hides the main SRO window."""
 
     global trash_table
+
+    # Hides the main SRO window
+    root.withdraw()
 
     trash_window = tk.Toplevel(root)
     trash_window.title("EduTrack - Recycle Bin")
     trash_window.geometry("750x450")
+
+    # Restores SRO when Recycle Bin is closed
+    def close_trash():
+        trash_window.destroy()
+        root.deiconify()
+
+    trash_window.protocol("WM_DELETE_WINDOW", close_trash)
 
     main_frame = ttk.Frame(trash_window, padding=20)
     main_frame.pack(fill="both", expand=True)
@@ -414,9 +454,7 @@ def show_trash():
         font=("Arial", 18, "bold")
     ).pack(anchor="w", pady=(0, 15))
 
-    columns = (
-        "subject", "type", "title", "deleted"
-    )
+    columns = ("subject", "type", "title", "deleted")
 
     trash_table = ttk.Treeview(
         main_frame,
@@ -465,8 +503,6 @@ def show_trash():
 
 
 
-
-
 create_database()  # Creates the database table when this file runs
 
 
@@ -478,6 +514,7 @@ subject_var = tk.StringVar()                            # Stores the subject ent
 resource_type_var = tk.StringVar(value="Notes")         # Stores the selected resource type
 title_var = tk.StringVar()                              # Stores the resource title
 selected_file_var = tk.StringVar()                      # Stores the path of the selected file
+tags_var = tk.StringVar()                               # Stores the tags entered by the user
 
 # Stores the search filters
 search_subject_var = tk.StringVar()
@@ -526,6 +563,19 @@ ttk.Entry(
     width=35
 ).grid(row=3, column=1, sticky="ew", padx=(10, 8), pady=6)
 
+# Tags
+ttk.Label(form_frame, text="Tags:").grid(
+    row=4, column=0, sticky="w", pady=6
+)
+
+ttk.Entry(
+    form_frame,
+    textvariable=tags_var,
+    width=45
+).grid(
+    row=4, column=1, sticky="ew", padx=(10, 0), pady=6
+)
+
 ttk.Button(
     form_frame,
     text="Choose File",
@@ -536,7 +586,7 @@ ttk.Button(
     form_frame,
     text="Upload Resource",
     command=upload_resource            # Runs the upload function when clicked
-).grid(row=4, column=2, sticky="e", pady=(10, 0))
+).grid(row=5, column=2, sticky="e", pady=(10, 0))
 
 form_frame.columnconfigure(1, weight=1)  # Lets input fields expand with the window
 
@@ -611,7 +661,7 @@ ttk.Button(
 
 
 
-columns = ("subject", "type", "title", "uploaded")  # Defines table columns
+columns = ("subject", "type", "title","tags", "uploaded")  # Defines table columns
 
 resources_table = ttk.Treeview(
     list_frame,
@@ -623,12 +673,14 @@ resources_table = ttk.Treeview(
 resources_table.heading("subject", text="Subject")
 resources_table.heading("type", text="Type")
 resources_table.heading("title", text="Title")
+resources_table.heading("tags", text="Tags")
 resources_table.heading("uploaded", text="Uploaded At")
 
-resources_table.column("subject", width=130)
-resources_table.column("type", width=150)
-resources_table.column("title", width=250)
-resources_table.column("uploaded", width=140)
+resources_table.column("subject", width=90)
+resources_table.column("type", width=100)
+resources_table.column("title", width=150)
+resources_table.column("tags", width=140)
+resources_table.column("uploaded", width=120)
 
 scrollbar = ttk.Scrollbar(
     list_frame,
