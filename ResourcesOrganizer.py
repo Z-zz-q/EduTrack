@@ -112,35 +112,54 @@ def upload_resource():
 
 
 def load_resources():
-    """Loads active resources from the database into the table."""
+    """Loads active resources based on the search filters."""
 
     # Removes old rows before loading the latest data
     for item in resources_table.get_children():
         resources_table.delete(item)
 
-    connection = sqlite3.connect(DATABASE_PATH)  # Connects to the database
-    cursor = connection.cursor()  # Creates a cursor to run SQL commands
+    connection = sqlite3.connect(DATABASE_PATH)
+    cursor = connection.cursor()
 
-    # Gets only resources that have not been moved to the trash
-    cursor.execute("""
+    # Gets the search values
+    search_subject = search_subject_var.get().strip()
+    search_type = search_type_var.get()
+
+    # Starts with active resources only
+    query = """
         SELECT id, subject, resource_type, title, uploaded_at
         FROM resources
         WHERE is_deleted = 0
-        ORDER BY id DESC
-    """)
+    """
 
-    resources = cursor.fetchall()  # Gets all matching records
-    connection.close()  # Closes the database connection
+    parameters = []
 
-    # Adds each resource record as a row in the table
+    # Filters by Subject
+    if search_subject:
+        query += " AND subject LIKE ?"
+        parameters.append(f"%{search_subject}%")
+
+    # Filters by Resource Type
+    if search_type != "All":
+        query += " AND resource_type = ?"
+        parameters.append(search_type)
+
+    # Keeps the original sorting
+    query += " ORDER BY subject COLLATE NOCASE ASC, id DESC"
+
+    cursor.execute(query, parameters)
+
+    resources = cursor.fetchall()
+    connection.close()
+
+    # Displays matching resources
     for resource in resources:
         resources_table.insert(
             "",
             "end",
-            iid=resource[0],  # Uses the database ID as the row ID
-            values=resource
+            iid=resource[0],
+            values=resource[1:]
         )
-
 
 
 
@@ -294,7 +313,7 @@ def load_trash():
             "",
             "end",
             iid=resource[0],
-            values=resource
+            values=resource[1:]
         )
 
 
@@ -396,7 +415,7 @@ def show_trash():
     ).pack(anchor="w", pady=(0, 15))
 
     columns = (
-        "id", "subject", "type", "title", "deleted"
+        "subject", "type", "title", "deleted"
     )
 
     trash_table = ttk.Treeview(
@@ -407,7 +426,6 @@ def show_trash():
     )
 
     headings = {
-        "id": "ID",
         "subject": "Subject",
         "type": "Type",
         "title": "Title",
@@ -417,7 +435,6 @@ def show_trash():
     for column, heading in headings.items():
         trash_table.heading(column, text=heading)
 
-    trash_table.column("id", width=45, anchor="center")
     trash_table.column("subject", width=120)
     trash_table.column("type", width=130)
     trash_table.column("title", width=220)
@@ -461,6 +478,10 @@ subject_var = tk.StringVar()                            # Stores the subject ent
 resource_type_var = tk.StringVar(value="Notes")         # Stores the selected resource type
 title_var = tk.StringVar()                              # Stores the resource title
 selected_file_var = tk.StringVar()                      # Stores the path of the selected file
+
+# Stores the search filters
+search_subject_var = tk.StringVar()
+search_type_var = tk.StringVar(value="All")
 
 main_frame = ttk.Frame(root, padding=20)                # Creates the main content area
 main_frame.pack(fill="both", expand=True)
@@ -545,7 +566,52 @@ list_frame = ttk.LabelFrame(
 )
 list_frame.pack(fill="both", expand=True, pady=(20, 0))
 
-columns = ("id", "subject", "type", "title", "uploaded")  # Defines table columns
+
+# Search section
+search_frame = ttk.Frame(list_frame)
+search_frame.pack(fill="x", pady=(0, 10))
+
+# Subject Search
+ttk.Label(search_frame, text="Subject:").pack(side="left", padx=(0, 5))
+
+ttk.Entry(
+    search_frame,
+    textvariable=search_subject_var,
+    width=18
+).pack(side="left", padx=(0, 10))
+
+# Type Search
+ttk.Label(search_frame, text="Type:").pack(side="left", padx=(0, 5))
+
+ttk.Combobox(
+    search_frame,
+    textvariable=search_type_var,
+    values=["All", "Notes", "Slides", "Past Year Questions"],
+    state="readonly",
+    width=20
+).pack(side="left", padx=(0, 10))
+
+# Search Button
+ttk.Button(
+    search_frame,
+    text="Search",
+    command=load_resources
+).pack(side="left", padx=5)
+
+# Clear Button
+ttk.Button(
+    search_frame,
+    text="Clear",
+    command=lambda: (
+        search_subject_var.set(""),
+        search_type_var.set("All"),
+        load_resources()
+    )
+).pack(side="left", padx=5)
+
+
+
+columns = ("subject", "type", "title", "uploaded")  # Defines table columns
 
 resources_table = ttk.Treeview(
     list_frame,
@@ -554,13 +620,11 @@ resources_table = ttk.Treeview(
     selectmode="browse"
 )
 
-resources_table.heading("id", text="ID")
 resources_table.heading("subject", text="Subject")
 resources_table.heading("type", text="Type")
 resources_table.heading("title", text="Title")
 resources_table.heading("uploaded", text="Uploaded At")
 
-resources_table.column("id", width=50, anchor="center")
 resources_table.column("subject", width=130)
 resources_table.column("type", width=150)
 resources_table.column("title", width=250)
