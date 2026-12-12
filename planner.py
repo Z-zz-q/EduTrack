@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 import os
 import calendar
-import datetime 
+import datetime
 import date, datetime
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
@@ -26,10 +26,10 @@ def connect_db():
     ''')
 
     conn.execute('''
-        CREATE TABLE IF NOT EXISTS planner_calendar_events (
+        CREATE TABLE IF NOT EXISTS planner_calender_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             subject_name TEXT NOT NULL,
-            subject_day TEXT NOT NULL,
+            study_day TEXT NOT NULL,
             start_time TEXT NOT NULL,
             end_time TEXT NOT NULL
         )
@@ -105,75 +105,6 @@ def view_subjects():
             )
 
 
-#Generate timetable
-def generate_timetable():
-    conn = connect_db()
-
-    #Retrieve subjects and study hours from database
-    cursor = conn.execute(
-        "SELECT subject_name, study_hours FROM planner_subjects"
-    )
-    subjects = cursor.fetchall()
-
-    if not subjects:
-        conn.close()
-        messagebox.showerror("Error", "No subjects found. Please add subjects first.")
-        return
-
-    #Remove previous timetable
-    conn.execute("DELETE FROM planner_calendar_events")
-
-    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-
-    #Available study time slots
-    time_slots = ["08:00", "10:00", "14:00", "16:00", "20:00"]
-
-    day_count = [0] * 7
-
-    for subject_name, study_hours in subjects:
-
-        remaining_hours = study_hours
-
-        while remaining_hours > 0:
-            #Arrange 2 hour for each session
-            duration = min(remaining_hours, 2)
-
-            #Find the day with the fewest study sessions
-            day_index = day_count.index(min(day_count))
-
-            #Select an available time slot
-            slot_index = day_count[day_index]
-
-            if slot_index >= len(time_slots):
-                conn.rollback()
-                conn.close()
-                messagebox.showerror("Error", f"Not enough time slots available for {subject_name}.")
-                return
-
-            day = days[day_index]
-            start_time = time_slots[slot_index]
-
-            start_hour, start_minute = map(int, start_time.split(":"))
-            end_minute = (start_hour * 60 + start_minute + int(duration * 60))
-            end_hour = end_minute // 60
-            end_minute = end_minute % 60
-
-            end_time = f"{end_hour:02d}:{end_minute:02d}"
-            session_time = f"{start_time} - {end_time}"
-
-            conn.execute("""
-                INSERT INTO planner_calendar_events
-                (subject_name, subject_day, start_time, end_time)
-                VALUES (?, ?, ?, ?)
-            """, (subject_name, day, start_time, end_time))
-
-            day_count[day_index] += 1
-            remaining_hours -= duration
-
-    conn.commit()
-    conn.close()
-
-    messagebox.showinfo("Success", "Timetable generated successfully!")
 
 
 #View timetable
@@ -231,5 +162,4 @@ output.pack(pady=10)
 
 window.mainloop()
 
-
-##Add calander and input for subject and time
+#################Edit calander events####################
