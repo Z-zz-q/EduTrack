@@ -1,9 +1,16 @@
 import sqlite3
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 import os
+import calendar
+import datetime 
+import date, datetime
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
+
+curruent_date = date.today()
+current_year = curruent_date.year
+current_month = curruent_date.month
 
 #Connect to database
 def connect_db():
@@ -19,18 +26,20 @@ def connect_db():
     ''')
 
     conn.execute('''
-        CREATE TABLE IF NOT EXISTS planner_timetable (
+        CREATE TABLE IF NOT EXISTS planner_calendar_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             subject_name TEXT NOT NULL,
-            day TEXT NOT NULL,
-            time TEXT NOT NULL
+            subject_day TEXT NOT NULL,
+            start_time TEXT NOT NULL,
+            end_time TEXT NOT NULL
         )
     ''')
 
+    conn.commit()
     return conn
 
 
-#Add a new subject to the planner
+#Add a new subject
 def add_subject():
     subject_name = subject_entry.get().strip() #Get subject name
 
@@ -112,7 +121,7 @@ def generate_timetable():
         return
 
     #Remove previous timetable
-    conn.execute("DELETE FROM planner_timetable")
+    conn.execute("DELETE FROM planner_calendar_events")
 
     days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -153,10 +162,10 @@ def generate_timetable():
             session_time = f"{start_time} - {end_time}"
 
             conn.execute("""
-                INSERT INTO planner_timetable
-                (subject_name, day, time)
-                VALUES (?, ?, ?)
-            """, (subject_name, day, session_time))
+                INSERT INTO planner_calendar_events
+                (subject_name, subject_day, start_time, end_time)
+                VALUES (?, ?, ?, ?)
+            """, (subject_name, day, start_time, end_time))
 
             day_count[day_index] += 1
             remaining_hours -= duration
@@ -222,26 +231,5 @@ output.pack(pady=10)
 
 window.mainloop()
 
-            
 
-
-##Test
-#if __name__ == "__main__":
-
-    #while True:
-        #print("\n===== Study Planner =====")
-        #print("1. Add Subject")
-        #print("2. View Subjects")
-        #print("3. Exit")
-
-        #choice = input("Enter your choice: ") #Get user input
-
-        #if choice == "1":
-            #add_subject()
-        #elif choice == "2":
-            #view_subjects()
-        #elif choice == "3":
-            #print("Exiting the planner. Goodbye!")
-            #break
-        #else:
-            #print("Invalid choice. Please try again.")
+##Add calander and input for subject and time
