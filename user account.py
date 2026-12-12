@@ -1,143 +1,15 @@
-import os,sys
+import os
 import sqlite3
 import hashlib
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
+from theme import theme_manager
 from menu import show_main_menu
-
-
-
-
 
 
 DB_FILE = "users.db"
 MUSIC_FILE = os.path.join("assets", "bg_music.mp3")
-
-# ---------------- THEME MANAGER ----------------
-class ThemeManager:
-    def __init__(self):
-        self.mode = "light"   # "light" / "dark"
-        self.custom_bg = None  # if None, use default light bg
-
-    def get_colours(self):
-        if self.mode == "dark":
-            return {
-                "bg": "#1e1e1e",
-                "panel": "#2b2b2b",
-                "fg": "#ffffff",
-                "entry_bg": "#3c3c3c",
-                "entry_fg": "#ffffff",
-                "active": "#4a4a4a"
-            }
-        else:
-            bg = self.custom_bg if self.custom_bg else "#ffffff"
-            return {
-                "bg": bg,
-                "panel": bg,
-                "fg": "#000000",
-                "entry_bg": "#ffffff",
-                "entry_fg": "#000000",
-                "active": "#e6e6e6"
-            }
-
-    def apply_global_theme(self, root):
-        colours = self.get_colours()
-
-        style = ttk.Style(root)
-        style.theme_use("clam")
-
-        style.configure(".", background=colours["bg"], foreground=colours["fg"])
-        style.configure("TFrame", background=colours["bg"])
-        style.configure("TLabel", background=colours["bg"], foreground=colours["fg"])
-
-        style.configure(
-            "TLabelframe",
-            background=colours["panel"],
-            foreground=colours["fg"],
-            bordercolor=colours["fg"]
-        )
-        style.configure(
-            "TLabelframe.Label",
-            background=colours["panel"],
-            foreground=colours["fg"]
-        )
-
-        style.configure(
-            "TButton",
-            background=colours["panel"],
-            foreground=colours["fg"],
-            padding=6
-        )
-        style.map(
-            "TButton",
-            background=[("active", colours["active"])],
-            foreground=[("active", colours["fg"])]
-        )
-
-        style.configure(
-            "TRadiobutton",
-            background=colours["panel"],
-            foreground=colours["fg"]
-        )
-        style.map(
-            "TRadiobutton",
-            background=[("active", colours["panel"])],
-            foreground=[("active", colours["fg"])]
-        )
-
-        style.configure(
-            "TCheckbutton",
-            background=colours["panel"],
-            foreground=colours["fg"]
-        )
-        style.map(
-            "TCheckbutton",
-            background=[("active", colours["panel"])],
-            foreground=[("active", colours["fg"])]
-        )
-
-        style.configure(
-            "TEntry",
-            fieldbackground=colours["entry_bg"],
-            foreground=colours["entry_fg"],
-            insertcolor=colours["entry_fg"]
-        )
-
-        # Apply to all existing windows recursively
-        for widget in root.winfo_children():
-            self._apply_to_widget_tree(widget, colours)
-
-        root.configure(bg=colours["bg"])
-
-    def _apply_to_widget_tree(self, widget, colours):
-        try:
-            if isinstance(widget, tk.Label):
-                widget.configure(bg=colours["bg"], fg=colours["fg"])
-            elif isinstance(widget, (tk.Frame, tk.LabelFrame)):
-                widget.configure(bg=colours["panel"])
-                if isinstance(widget, tk.LabelFrame):
-                    widget.configure(fg=colours["fg"])
-            elif isinstance(widget, tk.Button):
-                widget.configure(
-                    bg=colours["panel"],
-                    fg=colours["fg"],
-                    activebackground=colours["active"]
-                )
-            elif isinstance(widget, tk.Entry):
-                widget.configure(
-                    bg=colours["entry_bg"],
-                    fg=colours["entry_fg"],
-                    insertbackground=colours["entry_fg"]
-                )
-        except tk.TclError:
-            pass
-
-        for child in widget.winfo_children():
-            self._apply_to_widget_tree(child, colours)
-
-
-theme_manager = ThemeManager()
 
 
 # ---------------- DATABASE ----------------
@@ -164,7 +36,6 @@ def load_users():
     cursor.execute("SELECT username, password_hash FROM users")
     rows = cursor.fetchall()
     conn.close()
-
     users = {}
     for username, password_hash in rows:
         users[username] = password_hash
@@ -213,6 +84,9 @@ class UserApp:
 
         self.current_user = None
 
+        
+        theme_manager.register_window(self.root)
+
         outer_frame = tk.Frame(self.root)
         outer_frame.grid(row=0, column=0, sticky="nsew")
         outer_frame.columnconfigure(0, weight=1)
@@ -255,7 +129,8 @@ class UserApp:
             command=self.root.destroy
         ).grid(row=4, column=0, pady=16, ipady=12)
 
-        theme_manager.apply_global_theme(self.root)
+       
+    theme_manager.apply_global_theme(self.root)
 
     def refresh_theme(self):
         theme_manager.apply_global_theme(self.root)
@@ -270,6 +145,8 @@ class UserApp:
         win.state("zoomed")
         win.transient(self.root)
         win.grab_set()
+
+        theme_manager.register_window(win)
 
         win.columnconfigure(0, weight=1)
         win.rowconfigure(0, weight=1)
@@ -317,16 +194,8 @@ class UserApp:
             save_user(username, password)
             messagebox.showinfo("Success", "Account created successfully!")
             win.destroy()
-            self.refresh_theme()
 
-        ttk.Button(
-            center,
-            text="Sign Up",
-            width=25,
-            command=do_signup
-        ).grid(row=3, column=0, columnspan=2, pady=40, ipady=10)
-
-        theme_manager.apply_global_theme(self.root)
+        theme_manager.apply_global_theme(win)
         entry_user.focus()
 
     def login_popup(self):
@@ -335,6 +204,8 @@ class UserApp:
         win.state("zoomed")
         win.transient(self.root)
         win.grab_set()
+
+        theme_manager.register_window(win)
 
         win.columnconfigure(0, weight=1)
         win.rowconfigure(0, weight=1)
@@ -386,7 +257,7 @@ class UserApp:
             command=do_login
         ).grid(row=3, column=0, columnspan=2, pady=40, ipady=10)
 
-        theme_manager.apply_global_theme(self.root)
+        theme_manager.apply_global_theme(win)
         entry_user.focus()
 
 
@@ -401,6 +272,8 @@ class SettingsWindow(tk.Toplevel):
         self.title("Settings")
         self.state("zoomed")
         self.resizable(True, True)
+
+        theme_manager.register_window(self)
 
         self.theme_var = tk.StringVar(value=theme_manager.mode)
         self.music_var = tk.BooleanVar(value=False)
@@ -494,13 +367,12 @@ class SettingsWindow(tk.Toplevel):
             command=self.close_settings
         ).grid(row=6, column=0, pady=20, ipady=8)
 
-        theme_manager.apply_global_theme(self.parent)
+        theme_manager.apply_global_theme(self)
         self.protocol("WM_DELETE_WINDOW", self.close_settings)
 
     def change_theme(self):
         theme_manager.mode = self.theme_var.get()
-        theme_manager.apply_global_theme(self.parent)
-        self.account_app.refresh_theme()
+        theme_manager.refresh_all()
 
     def choose_music(self):
         path = filedialog.askopenfilename(
@@ -518,32 +390,10 @@ class SettingsWindow(tk.Toplevel):
             )
 
     def toggle_music(self):
-        if not MUSIC_AVAILABLE:
-            messagebox.showerror(
-                "Error",
-                "pygame is not installed. Run: pip install pygame"
-            )
-            self.music_var.set(False)
-            return
-
         if self.music_var.get():
-            if not os.path.exists(self.music_path):
-                messagebox.showwarning(
-                    "Music Not Found",
-                    "Put bg_music.mp3 inside assets folder, "
-                    "or choose a music file."
-                )
-                self.music_var.set(False)
-                return
-
-            try:
-                pygame.mixer.music.load(self.music_path)
-                pygame.mixer.music.play(-1)
-            except Exception as error:
-                messagebox.showerror("Error", f"Cannot play music: {error}")
-                self.music_var.set(False)
+            messagebox.showinfo("Info", "Music toggle is saved, playback disabled for now.")
         else:
-            pygame.mixer.music.stop()
+            messagebox.showinfo("Info", "Music toggle is off.")
 
     def change_background(self):
         selection = tk.Toplevel(self)
@@ -551,6 +401,8 @@ class SettingsWindow(tk.Toplevel):
         selection.state("zoomed")
         selection.transient(self)
         selection.grab_set()
+
+        theme_manager.register_window(selection)
 
         selection.columnconfigure(0, weight=1)
         selection.rowconfigure(0, weight=1)
@@ -577,18 +429,8 @@ class SettingsWindow(tk.Toplevel):
         ]
 
         def choose_colour(colour):
-            # Dark mode still wins if currently dark
-            if theme_manager.mode == "light":
-                theme_manager.custom_bg = colour
-            else:
-                messagebox.showinfo(
-                    "Note",
-                    "Colour saved. Switch to Light Mode to see it."
-                )
-                theme_manager.custom_bg = colour
-
-            theme_manager.apply_global_theme(self.parent)
-            self.account_app.refresh_theme()
+            theme_manager.custom_bg = colour
+            theme_manager.refresh_all()
             selection.destroy()
 
         for name, colour in colours:
@@ -601,7 +443,7 @@ class SettingsWindow(tk.Toplevel):
                 command=lambda c=colour: choose_colour(c)
             ).pack(pady=8, ipady=6)
 
-        theme_manager.apply_global_theme(self.parent)
+        theme_manager.apply_global_theme(selection)
 
     def open_password_window(self):
         win = tk.Toplevel(self)
@@ -609,6 +451,8 @@ class SettingsWindow(tk.Toplevel):
         win.state("zoomed")
         win.transient(self)
         win.grab_set()
+
+        theme_manager.register_window(win)
 
         win.columnconfigure(0, weight=1)
         win.rowconfigure(0, weight=1)
@@ -685,7 +529,7 @@ class SettingsWindow(tk.Toplevel):
             command=do_change
         ).grid(row=button_row, column=0, columnspan=2, pady=35, ipady=10)
 
-        theme_manager.apply_global_theme(self.parent)
+        theme_manager.apply_global_theme(win)
 
         if not self.username:
             user_entry.focus()
@@ -693,10 +537,7 @@ class SettingsWindow(tk.Toplevel):
             old_entry.focus()
 
     def close_settings(self):
-        if MUSIC_AVAILABLE:
-            pygame.mixer.music.stop()
         self.destroy()
-        theme_manager.apply_global_theme(self.parent)
 
 
 # ---------------- START ----------------
