@@ -19,10 +19,32 @@ GRADE_POINT = {
     "C-": 1.67,
     "D+": 1.33,
     "D": 1.00,
-    "F": 0.00
 }
 
 GRADES = list(GRADE_POINT.keys())
+SUBJECTS_CREDITS  = {
+    
+        "Introduction to Business Management": 4,
+        "Introduction to Computing Technologies": 4,
+        "Communicative English": 3,
+        "Mathematics 1": 4,
+        "Problem Solving and Programme Design": 4,
+    
+    
+        "Critical Thinking": 3,
+        "Introduction to Digital Systems": 4,
+        "Essential English": 3,
+        "Multimedia Fundamentals": 4,
+        "Mathematics II": 4,
+        "Principles of Physics": 3,
+    
+        "Academic English": 3,
+        "Mathematics III": None,
+        "Mini IT Project": 3,
+
+
+}
+SUBJECTS=list(SUBJECTS_CREDITS.keys())
 
 
 def init_grade_table():
@@ -115,37 +137,89 @@ class CGPAPage:
         )
         add_frame.pack(padx=20, fill="x")
 
-        tk.Label(add_frame, text="Subject Name:").grid(
-            row=0, column=0, padx=5, pady=5
-        )
-        self.entry_subject = tk.Entry(add_frame, width=25)
-        self.entry_subject.grid(row=0, column=1, padx=5, pady=5)
+        # Subject：可以选已有 subject，也可以自己输入新 subject
+        tk.Label(
+            add_frame,
+            text="Subject Name:"
+        ).grid(row=0, column=0, padx=5, pady=5, sticky="e")
 
-        tk.Label(add_frame, text="Credit Hour:").grid(
-            row=0, column=2, padx=5, pady=5
+        self.combo_subject = ttk.Combobox(
+            add_frame,
+            values=SUBJECTS,
+            width=44
         )
-        self.entry_credit = tk.Entry(add_frame, width=10)
-        self.entry_credit.grid(row=0, column=3, padx=5, pady=5)
+        self.combo_subject.grid(row=0, column=1, padx=5, pady=5)
+        self.combo_subject.current(0)
+        self.combo_subject.bind(
+            "<<ComboboxSelected>>",
+            self.update_credit_hour
+        )
+        self.combo_subject.bind(
+            "<KeyRelease>",
+            self.update_credit_hour
+        )
 
-        tk.Label(add_frame, text="Grade:").grid(
-            row=0, column=4, padx=5, pady=5
+        # Credit hour
+        tk.Label(
+            add_frame,
+            text="Credit Hour:"
+        ).grid(row=1, column=0, padx=5, pady=5, sticky="e")
+
+        self.credit_var = tk.StringVar()
+
+        self.entry_credit = tk.Entry(
+            add_frame,
+            textvariable=self.credit_var,
+            width=12
         )
+        self.entry_credit.grid(
+            row=1,
+            column=1,
+            padx=5,
+            pady=5,
+            sticky="w"
+        )
+
+        # 提示文字
+        self.label_credit_hint = tk.Label(
+            add_frame,
+            text="",
+            fg="gray",
+            font=("Arial", 8)
+        )
+        self.label_credit_hint.grid(
+            row=1,
+            column=2,
+            padx=5,
+            pady=5,
+            sticky="w"
+        )
+
+        # Grade
+        tk.Label(
+            add_frame,
+            text="Grade:"
+        ).grid(row=1, column=3, padx=5, pady=5, sticky="e")
+
         self.combo_grade = ttk.Combobox(
             add_frame,
             values=GRADES,
             width=6,
             state="readonly"
         )
+        self.combo_grade.grid(row=1, column=4, padx=5, pady=5)
         self.combo_grade.current(0)
-        self.combo_grade.grid(row=0, column=5, padx=5, pady=5)
 
+        # Add button
         add_btn = tk.Button(
             add_frame,
             text="Add Subject",
             command=self.add_subject
         )
-        add_btn.grid(row=0, column=6, padx=10, pady=5)
+        add_btn.grid(row=2, column=4, padx=10, pady=8)
 
+    
+        self.update_credit_hour()
         # ===== Result area =====
         result_frame = tk.LabelFrame(
             root,
@@ -178,9 +252,41 @@ class CGPAPage:
         # Load data
         self.load_subjects()
 
+    def update_credit_hour(self, event=None):
+      
+      
+      
+        subject = self.combo_subject.get().strip()
+
+        self.entry_credit.config(state="normal")
+        self.credit_var.set("")
+
+        if subject in SUBJECTS_CREDITS:
+            credit = SUBJECTS_CREDITS[subject]
+
+            if credit is not None:
+                self.credit_var.set(str(credit))
+                self.entry_credit.config(state="readonly")
+                self.label_credit_hint.config(
+                    text="(auto)",
+                    fg="green"
+                )
+            else:
+                self.entry_credit.config(state="normal")
+                self.label_credit_hint.config(
+                    text="(please enter)",
+                    fg="orange"
+                )
+        else:
+            self.entry_credit.config(state="normal")
+            self.label_credit_hint.config(
+                text="(manual)",
+                fg="blue"
+            )
+
     def add_subject(self):
-        subject = self.entry_subject.get().strip()
-        credit_text = self.entry_credit.get().strip()
+        subject = self.combo_subject.get().strip()
+        credit_text = self.credit_var.get().strip()
         grade = self.combo_grade.get()
 
         # Validation
@@ -209,8 +315,8 @@ class CGPAPage:
         conn.close()
 
         # Clear inputs
-        self.entry_subject.delete(0, tk.END)
-        self.entry_credit.delete(0, tk.END)
+        self.combo_subject.delete(0, tk.END)
+        self.update_credit_hour(0, tk.END)
         self.combo_grade.current(0)
 
         self.load_subjects()
@@ -310,7 +416,7 @@ class CGPAPage:
 if __name__ == "__main__":
     root = tk.Tk()
 
-    # 测试用，之后换成你们登录成功后的 username
+    
     test_username = "kai_xuan"
 
     app = CGPAPage(root, test_username)
