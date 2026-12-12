@@ -130,7 +130,7 @@ class UserApp:
         ).grid(row=4, column=0, pady=16, ipady=12)
 
        
-        theme_manager.apply_global_theme(self.root)
+    theme_manager.apply_global_theme(self.root)
 
     def refresh_theme(self):
         theme_manager.apply_global_theme(self.root)
