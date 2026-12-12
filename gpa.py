@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
 
+from menu import show_main_menu
 
 DB_NAME = "edutrack.db"
 
