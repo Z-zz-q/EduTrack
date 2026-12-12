@@ -3,6 +3,7 @@ import sqlite3
 import hashlib
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
+
 from theme import ThemeManager
 from menu import show_main_menu
 
