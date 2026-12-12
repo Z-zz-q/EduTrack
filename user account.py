@@ -83,7 +83,7 @@ class UserApp:
 
         self.current_user = None
 
-        # 注册这个窗口，加入全局主题列表
+        
         theme_manager.register_window(self.root)
 
         outer_frame = tk.Frame(self.root)
@@ -128,7 +128,7 @@ class UserApp:
             command=self.root.destroy
         ).grid(row=4, column=0, pady=16, ipady=12)
 
-        # 应用全局主题
+       
         theme_manager.apply_global_theme(self.root)
 
     def refresh_theme(self):
