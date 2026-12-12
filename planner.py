@@ -1,7 +1,10 @@
 import sqlite3
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 import os
+import calendar
+import datetime
+import date, datetime
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
 
@@ -19,14 +22,16 @@ def connect_db():
     ''')
 
     conn.execute('''
-        CREATE TABLE IF NOT EXISTS planner_timetable (
+        CREATE TABLE IF NOT EXISTS planner_calender_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             subject_name TEXT NOT NULL,
-            day TEXT NOT NULL,
-            time TEXT NOT NULL
+            study_day TEXT NOT NULL,
+            start_time TEXT NOT NULL,
+            end_time TEXT NOT NULL
         )
     ''')
 
+    conn.commit()
     return conn
 
 
@@ -112,7 +117,7 @@ def generate_timetable():
         return
 
     #Remove previous timetable
-    conn.execute("DELETE FROM planner_timetable")
+    conn.execute("DELETE FROM planner_calender_events")
 
     days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -153,10 +158,10 @@ def generate_timetable():
             session_time = f"{start_time} - {end_time}"
 
             conn.execute("""
-                INSERT INTO planner_timetable
-                (subject_name, day, time)
-                VALUES (?, ?, ?)
-            """, (subject_name, day, session_time))
+                INSERT INTO planner_calender_events
+                (subject_name, study_day, start_time, end_time)
+                VALUES (?, ?, ?, ?)
+            """, (subject_name, day, start_time, end_time))
 
             day_count[day_index] += 1
             remaining_hours -= duration
