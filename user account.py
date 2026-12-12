@@ -3,17 +3,12 @@ import sqlite3
 import hashlib
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
-import pygame
+
 from menu import show_main_menu
 
 
 
-try:
-    import pygame
-    pygame.mixer.init()
-    MUSIC_AVAILABLE = True
-except Exception:
-    MUSIC_AVAILABLE = False
+
 
 
 DB_FILE = "users.db"
