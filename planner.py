@@ -1,6 +1,6 @@
 import sqlite3
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 from tkcalendar import Calendar
 from datetime import datetime, timedelta
 import os
@@ -99,7 +99,7 @@ def save_event():
             UPDATE planner_calendar_events
             SET subject_name = ?,
                 start_time = ?,
-                end_time = ?,
+                end_time = ?
             WHERE id = ?
         """, (
             subject, start_time, end_time, current_event_id[0]
@@ -288,43 +288,26 @@ def generate_timetable():
     events = cursor.fetchall()
     conn.close()
 
-    output.delete("1.0", tk.END)
+    #Clear previous timetable
+    for item in timetable_table.get_children():
+        timetable_table.delete(item)
 
-    output.insert(
-        tk.END,
-        f"Weekly Timetable\n"
-        f"{week_start.strftime('%d/%m/%Y')} - "
-        f"{week_end.strftime('%d/%m/%Y')}\n\n"
+    #Insert schedule into the timetable table
+    if not events:
+        messagebox.showinfo("information", "No schedules found for this week.")
+        return
+
+    for subject, study_date, start, end in events:
+        current_date = datetime.strptime(
+            study_date, "%Y-%m-%d"
+        ).date()
+
+    day = current_date.strftime("%A")
+    date_text = current_date.strftime("%Y-%m-%d")
+
+    timetable_table.insert(
+        "", tk.END, values=(day, date_text, subject, start, end)
     )
-
-    days = [
-        "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
-    ]
-
-    for index in range(7):
-        current_day = week_start + timedelta(days=index)
-        date_text = current_day.strftime("%Y-%m-%d")
-
-        output.insert(
-            tk.END,
-            f"{days[index]} ({current_day.strftime('%d/%m/%Y')})\n"
-        )
-
-        day_events = [
-            event for event in events if event[1] == date_text
-        ]
-
-        if not day_events:
-            output.insert(tk.END, "  No schedule\n")
-
-        for subject, study_date, start, end in day_events:
-            output.insert(
-                tk.END,
-                f"  {start} - {end} | {subject}\n"
-            )
-
-        output.insert(tk.END, "\n")
-
 
 
 
@@ -348,10 +331,19 @@ tk.Button(
     window, text="Generate Timetable",
     command=generate_timetable, width=25).pack(pady=10)
 
+
+#Timetable Table
 tk.Label(window, text="Weekly Timetable", font=("Arial", 12, "bold")).pack(pady=5)
 
-output = tk.Text(window, height=18, width=65)
-output.pack(pady=10)
+columns = ("Day", "Date", "Subject", "Start Time", "End Time")
+
+timetable_table = ttk.Treeview(window, columns=columns, show="headings", height=12)
+
+for column in columns:
+    timetable_table.heading(column, text=column)
+    timetable_table.column(column, width=110, anchor="center")
+
+timetable_table.pack(pady=10)
 
 connect_db().close()
 refresh_calendar()
