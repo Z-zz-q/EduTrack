@@ -2,6 +2,8 @@
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
+from theme import theme_manager
+
 class SettingsWindow(tk.Toplevel):
     def __init__(self, parent, username, account_app):
         super().__init__(parent)
@@ -257,4 +259,12 @@ class SettingsWindow(tk.Toplevel):
 
     def close_settings(self):
         self.destroy()
+#for test only
+if __name__ == "__main__":
+    test_root = tk.Tk()
+    test_root.withdraw()  
 
+    
+    SettingsWindow(test_root, "test_user", None)
+
+    test_root.mainloop()
