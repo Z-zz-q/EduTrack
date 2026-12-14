@@ -116,10 +116,7 @@ def show_main_menu(username="Student"):
     ttk.Button(
         button_frame,
         text="GPA / CGPA Calculator",
-        command=lambda: messagebox.showinfo(
-            "Coming Soon",
-            "The GPA / CGPA Calculator will be added soon."
-        ),
+        command=lambda: open_feature("gpa.py", root),
         width=30
     ).pack(pady=8)
 
