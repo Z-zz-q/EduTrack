@@ -79,6 +79,6 @@ class ThemeManager:
                     self.apply_global_theme(win)
             except tk.TclError:
                 pass
-
+#1
 
 theme_manager = ThemeManager()
