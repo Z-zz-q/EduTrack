@@ -292,22 +292,31 @@ def generate_timetable():
     for item in timetable_table.get_children():
         timetable_table.delete(item)
 
-    #Insert schedule into the timetable table
-    if not events:
-        messagebox.showinfo("information", "No schedules found for this week.")
-        return
+    #Show 7 days
+    for index in range(7):
+        current_date = week_start + timedelta(days=index)
+        date_text = current_date.strftime("%d/%m/%Y")
+        day = current_date.strftime("%A")
+        date_key = current_date.strftime("%Y-%m-%d")
 
-    for subject, study_date, start, end in events:
-        current_date = datetime.strptime(
-            study_date, "%Y-%m-%d"
-        ).date()
+        day_events = [
+            event for event in events if event[1] == date_key
+        ]
 
-    day = current_date.strftime("%A")
-    date_text = current_date.strftime("%Y-%m-%d")
+        if not day_events:
+            timetable_table.insert(
+                "",
+                tk.END,
+                values=(day, date_text, "No Schedule", "-", "-")
+            )
 
-    timetable_table.insert(
-        "", tk.END, values=(day, date_text, subject, start, end)
-    )
+        else:
+            for subject, study_date, start, end in day_events:
+                timetable_table.insert(
+                    "",
+                    tk.END,
+                    values=(day, date_text, subject, start, end)
+                )
 
 
 
