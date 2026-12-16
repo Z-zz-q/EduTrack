@@ -8,9 +8,6 @@ import os
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
 
-curruent_date = date.today()
-current_year = curruent_date.year
-current_month = curruent_date.month
 
 #Connect to database
 def connect_db():
