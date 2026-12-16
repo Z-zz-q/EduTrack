@@ -1,10 +1,10 @@
 import sqlite3
 import tkinter as tk
 from tkinter import messagebox, ttk
+from tkcalendar import Calendar
+from datetime import datetime, timedelta
 import os
-import calendar
-import datetime
-import date, datetime
+
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
 
@@ -17,149 +17,350 @@ def connect_db():
     conn = sqlite3.connect(DB_FILE)
 
     #Create subjects table if it does not exist
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS planner_subjects (
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS planner_calendar_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             subject_name TEXT NOT NULL,
-            study_hours REAL NOT NULL
-        )
-    ''')
-
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS planner_calender_events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            subject_name TEXT NOT NULL,
-            study_day TEXT NOT NULL,
+            study_date TEXT NOT NULL,
             start_time TEXT NOT NULL,
             end_time TEXT NOT NULL
         )
-    ''')
+    """)
 
     conn.commit()
     return conn
 
 
-#Add a new subject
-def add_subject():
-    subject_name = subject_entry.get().strip() #Get subject name
+#Refresh calendar events
+def refresh_calendar():
+    cal.calevent_remove('all')  # Remove all existing events
 
-    if not subject_name:
-        messagebox.showerror("Error", "Subject name cannot be empty.")
+    conn = connect_db()
+    cursor = conn.execute("""
+        SELECT subject_name, study_date, start_time
+        FROM planner_calendar_events
+    """)
+    events = cursor.fetchall()
+    conn.close()
+
+    for subject, study_date, start_time in events:
+        event_date = datetime.strptime(
+            study_date, "%Y-%m-%d"
+            ).date()
+
+        cal.calevent_create(
+            event_date,
+            f"{subject} {start_time}", "schedule")
+
+    cal.tag_config("schedule", background="lightblue", foreground="black")
+
+
+#Save schedule
+def save_event():
+    subject = subject_entry.get().strip()
+    start_time = start_entry.get().strip()
+    end_time = end_entry.get().strip()
+
+    if not subject or not start_time or not end_time:
+        messagebox.showerror("Error", "Please fill in all fields." , parent=editor)
         return
 
     try:
-        study_hours = float(hours_entry.get()) #Get study hours
+        start = datetime.strptime(start_time, "%H:%M")
+        end = datetime.strptime(end_time, "%H:%M")
 
-        if study_hours <= 0:
-            messagebox.showerror("Error", "Study hours cannot be zero.")
+        if end <= start:
+            messagebox.showerror("Error", "End time must be after start time.", parent=editor)
             return
 
     except ValueError:
-        messagebox.showerror("Error", "Please enter a valid number.")
+        messagebox.showerror("Error", "Please enter valid time in HH:MM format.", parent=editor)
         return
 
-    #Connect to the database
     conn = connect_db()
 
-    #Insert subject into the database
-    conn.execute("""
-        INSERT INTO planner_subjects (subject_name, study_hours)
-        VALUES (?, ?)
-    """, (subject_name, study_hours)
-    )
-    
-    conn.commit()  # Commit the changes
-    conn.close()  # Close the connection
-
-    subject_entry.delete(0, tk.END)  # Clear the subject entry field
-    hours_entry.delete(0, tk.END)  # Clear the hours entry field
-
-    messagebox.showinfo("Success", f"{subject_name} added successfully!")
-
-
-#View subject
-def view_subjects():
-
-    #Connect to database
-    conn = connect_db()
-
-    #Retrive saved subjects from database
+    #Check for overlapping events
     cursor = conn.execute("""
-        SELECT subject_name, study_hours FROM planner_subjects
-    """)
+        SELECT id FROM planner_calendar_events
+        WHERE study_date = ?
+        AND id != ?
+        AND start_time < ?
+        AND end_time > ?
+    """, (
+        selected_date,
+        current_event_id[0] if current_event_id[0] else -1,
+        end_time,
+        start_time
+    ))
 
-    subjects = cursor.fetchall()
+    if cursor.fetchone():
+        conn.close()
+        messagebox.showerror("Error", "This time slot overlaps with another event.", parent=editor)
+        return
+
+    if current_event_id[0]:
+        conn.execute("""
+            UPDATE planner_calendar_events
+            SET subject_name = ?,
+                start_time = ?,
+                end_time = ?
+            WHERE id = ?
+        """, (
+            subject, start_time, end_time, current_event_id[0]
+        ))
+
+    else:
+        conn.execute("""
+            INSERT INTO planner_calendar_events
+            (subject_name, study_date, start_time, end_time)
+            VALUES (?, ?, ?, ?)
+        """, (
+            subject, selected_date, start_time, end_time
+        ))
+
+    conn.commit()
     conn.close()
 
-    output.delete(1.0, tk.END)  # Clear previous output
-    output.insert(tk.END, "==== Your Subjects ====\n\n")
+    refresh_calendar()
+    load_day_events()
 
-    if not subjects:
-        output.insert(tk.END, "No subjects found.")
-        return
+    messagebox.showinfo("Success", "Event saved successfully.", parent=editor)
 
-    #Display subjects and study hours
-    for index, subject in enumerate(subjects, start=1):
-        output.insert(
-            tk.END, f"{index}. {subject[0]} - {subject[1]} hours\n"
+    clear_fields()
+
+#Load schedule for selected date
+def load_day_events():
+    event_listbox.delete(0, tk.END)
+
+    conn = connect_db()
+    cursor = conn.execute("""
+        SELECT id, subject_name, start_time, end_time
+        FROM planner_calendar_events
+        WHERE study_date = ?
+        ORDER BY start_time
+    """, (selected_date,))
+
+    events = cursor.fetchall()
+    conn.close()
+
+    for event in events:
+        event_listbox.insert(
+            tk.END,
+            f"{event[1]} | {event[2]} - {event[3]}"
             )
 
+    event_ids.clear()
+    event_ids.extend([event[0] for event in events])
 
 
+#Select an existing schedule
+def select_event(event):
+    selection = event_listbox.curselection()
 
-#View timetable
-def view_timetable():
-    conn = connect_db()
-
-    #Retrieve timetable from database
-    cursor = conn.execute(
-        "SELECT subject_name, day, time FROM planner_timetable"
-    )
-
-    timetable = cursor.fetchall()
-    conn.close()
-
-    output.delete(1.0, tk.END)  # Clear previous output
-    output.insert(tk.END, "==== Your Timetable ====\n\n")
-
-    if not timetable:
-        output.insert(tk.END, "No timetable found.")
+    if not selection:
         return
 
-    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    index = selection[0]
+    event_id = event_ids[index]
 
-    #Display timetable
-    for day in days:
-        output.insert(tk.END, f"{day}\n")
+    conn = connect_db()
+    cursor = conn.execute("""
+        SELECT subject_name, start_time, end_time
+        FROM planner_calendar_events
+        WHERE id = ?
+    """, (event_id,))
 
-        for subject, timetable_day, time in timetable:
-            if timetable_day == day:
-                output.insert(tk.END, f"  {time} - {subject}\n")
+    event_data = cursor.fetchone()
+    conn.close()
 
-        output.insert(tk.END, "\n")
+    if event_data:
+        subject_entry.delete(0, tk.END)
+        subject_entry.insert(0, event_data[0])
+
+        start_entry.delete(0, tk.END)
+        start_entry.insert(0, event_data[1])
+
+        end_entry.delete(0, tk.END)
+        end_entry.insert(0, event_data[2])
+
+        current_event_id[0] = event_id
+
+
+#Delete schedule
+def delete_event():
+    if not current_event_id[0]:
+        messagebox.showerror("Error", "No event selected to delete.", parent=editor)
+        return
+
+    if not messagebox.askyesno("Confirm Delete", "Delete this schedule?", parent=editor):
+        return
+
+    conn = connect_db()
+    conn.execute("""
+        DELETE FROM planner_calendar_events
+        WHERE id = ?
+    """, (current_event_id[0],))
+    conn.commit()
+    conn.close()
+
+    current_event_id[0] = None
+
+    clear_fields()
+    refresh_calendar()
+    load_day_events()
+
+
+#Clear input fields
+def clear_fields():
+    current_event_id[0] = None
+
+    subject_entry.delete(0, tk.END)
+    start_entry.delete(0, tk.END)
+    end_entry.delete(0, tk.END)
+
+
+#Open schedule editor
+def open_day_editor(event=None):
+    global editor, subject_entry, start_entry, end_entry
+    global event_listbox, event_ids, current_event_id, selected_date
+
+    selected_date = cal.selection_get().strftime("%Y-%m-%d")
+    current_event_id = [None]  # Use a list to hold the current event ID
+    event_ids = []  # List to hold event IDs for the selected date
+
+    editor = tk.Toplevel(window)
+    editor.title("Manage Schedule")
+    editor.geometry("400x400")
+
+    tk.Label(
+        editor,
+        text=f"Date: {selected_date}",
+        font=("Helvetica", 12, "bold")
+        ).pack(pady=5)
+
+    tk.Label(editor, text="Subject:").pack()
+    subject_entry = tk.Entry(editor, width=30)
+    subject_entry.pack(pady=5)
+
+    tk.Label(editor, text="Start Time (HH:MM):").pack()
+    start_entry = tk.Entry(editor, width=30)
+    start_entry.pack(pady=5)
+
+    tk.Label(editor, text="End Time (HH:MM):").pack()
+    end_entry = tk.Entry(editor, width=30)
+    end_entry.pack(pady=5)
+
+    tk.Button(
+        editor,
+        text="Save Event", command=save_event).pack(pady=10)
+
+    tk.Label(
+        editor,
+        text="Scheduled on this date:",
+        font=("Helvetica", 12, "bold")
+        ).pack(pady=5)
+
+    event_listbox = tk.Listbox(editor, width=42, height=6)
+    event_listbox.pack(pady=5)
+    event_listbox.bind("<<ListboxSelect>>", select_event)
+
+    tk.Button(
+        editor,
+        text="Delete Selected Schedule", command=delete_event).pack(pady=8)
+
+    load_day_events()  # Load events for the selected date when editor opens
+
+
+#Generate timetable
+def generate_timetable():
+    selected = cal.selection_get()
+
+    week_start = selected - timedelta(days=selected.weekday())
+    week_end = week_start + timedelta(days=6)
+
+    conn = connect_db()
+    cursor = conn.execute("""
+        SELECT subject_name, study_date, start_time, end_time
+        FROM planner_calendar_events
+        WHERE study_date BETWEEN ? AND ?
+        ORDER BY study_date, start_time
+    """, (
+        week_start.strftime("%Y-%m-%d"),
+        week_end.strftime("%Y-%m-%d")
+    ))
+
+    events = cursor.fetchall()
+    conn.close()
+
+    #Clear previous timetable
+    for item in timetable_table.get_children():
+        timetable_table.delete(item)
+
+    #Show 7 days
+    for index in range(7):
+        current_date = week_start + timedelta(days=index)
+        date_text = current_date.strftime("%d/%m/%Y")
+        day = current_date.strftime("%A")
+        date_key = current_date.strftime("%Y-%m-%d")
+
+        day_events = [
+            event for event in events if event[1] == date_key
+        ]
+
+        if not day_events:
+            timetable_table.insert(
+                "",
+                tk.END,
+                values=(day, date_text, "No Schedule", "-", "-")
+            )
+
+        else:
+            for subject, study_date, start, end in day_events:
+                timetable_table.insert(
+                    "",
+                    tk.END,
+                    values=(day, date_text, subject, start, end)
+                )
+
+
+
+
 
 #UI
 window = tk.Tk()
 window.title("Study Planner")
-window.geometry("400x550")
+window.geometry("650x750")
 
 tk.Label(window, text="Study Planner", font=("Helvetica", 16)).pack(pady=10)
 
-tk.Label(window, text="Subject Name:").pack()
-subject_entry = tk.Entry(window)
-subject_entry.pack()
+tk.Label(window, text="Select a date to add or manage your schedule.").pack(pady=5)
 
-tk.Label(window, text="Study Hours:").pack()
-hours_entry = tk.Entry(window)
-hours_entry.pack()
+cal = Calendar(window, selectmode="day", date_pattern="yyyy-mm-dd")
+cal.pack(pady=10)
 
-tk.Button(window, text="Add Subject", command=add_subject).pack(pady=10)
-tk.Button(window, text="View Subjects", command=view_subjects).pack(pady=10)
-tk.Button(window, text="Generate Timetable", command=generate_timetable).pack(pady=10)
-tk.Button(window, text="View Timetable", command=view_timetable).pack(pady=10)
-output = tk.Text(window, height=10, width=40)
-output.pack(pady=10)
+cal.bind("<<CalendarSelected>>", open_day_editor)
+
+tk.Button(
+    window, text="Generate Timetable",
+    command=generate_timetable, width=25).pack(pady=10)
+
+
+#Timetable Table
+tk.Label(window, text="Weekly Timetable", font=("Arial", 12, "bold")).pack(pady=5)
+
+columns = ("Day", "Date", "Subject", "Start Time", "End Time")
+
+timetable_table = ttk.Treeview(window, columns=columns, show="headings", height=12)
+
+for column in columns:
+    timetable_table.heading(column, text=column)
+    timetable_table.column(column, width=110, anchor="center")
+
+timetable_table.pack(pady=10)
+
+connect_db().close()
+refresh_calendar()
 
 window.mainloop()
 
-#################Edit calander events####################
+###nothing
