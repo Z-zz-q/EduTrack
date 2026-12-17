@@ -1,8 +1,9 @@
 # ---------------- SETTINGS ----------------
 import tkinter as tk
 from tkinter import ttk
-from tkinter import messagebox
+from tkinter import messagebox,filedialog
 from theme import theme_manager
+from user_account import load_users, hash_password, update_password
 
 class SettingsWindow(tk.Toplevel):
     def __init__(self, parent, username, account_app):
@@ -10,14 +11,15 @@ class SettingsWindow(tk.Toplevel):
         self.parent = parent
         self.username = username
         self.account_app = account_app
+        self.theme_manager = theme_manager
 
         self.title("Settings")
         self.state("zoomed")
         self.resizable(True, True)
 
-        theme_manager.register_window(self)
+        self.theme_manager.register_window(self)
 
-        self.theme_var = tk.StringVar(value=theme_manager.mode)
+        self.theme_var = tk.StringVar(value=self.theme_manager.mode)
         
 
         self.columnconfigure(0, weight=1)
@@ -96,8 +98,8 @@ class SettingsWindow(tk.Toplevel):
         self.protocol("WM_DELETE_WINDOW", self.close_settings)
 
     def change_theme(self):
-        theme_manager.mode = self.theme_var.get()
-        theme_manager.refresh_all()
+        self.theme_manager.mode = self.theme_var.get()
+        self.theme_manager.refresh_all()
 
     def choose_music(self):
         path = filedialog.askopenfilename(
@@ -123,7 +125,7 @@ class SettingsWindow(tk.Toplevel):
         selection.transient(self)
         selection.grab_set()
 
-        theme_manager.register_window(selection)
+        self.theme_manager.register_window(selection)
 
         selection.columnconfigure(0, weight=1)
         selection.rowconfigure(0, weight=1)
@@ -150,8 +152,8 @@ class SettingsWindow(tk.Toplevel):
         ]
 
         def choose_colour(colour):
-            theme_manager.custom_bg = colour
-            theme_manager.refresh_all()
+            self.theme_manager.custom_bg = colour
+            self.theme_manager.refresh_all()
             selection.destroy()
 
         for name, colour in colours:
@@ -164,7 +166,7 @@ class SettingsWindow(tk.Toplevel):
                 command=lambda c=colour: choose_colour(c)
             ).pack(pady=8, ipady=6)
 
-        theme_manager.apply_global_theme(selection)
+        self.theme_manager.apply_global_theme(selection)
 
     def open_password_window(self):
         win = tk.Toplevel(self)
@@ -173,7 +175,7 @@ class SettingsWindow(tk.Toplevel):
         win.transient(self)
         win.grab_set()
 
-        theme_manager.register_window(win)
+        self.theme_manager.register_window(win)
 
         win.columnconfigure(0, weight=1)
         win.rowconfigure(0, weight=1)
@@ -250,7 +252,7 @@ class SettingsWindow(tk.Toplevel):
             command=do_change
         ).grid(row=button_row, column=0, columnspan=2, pady=35, ipady=10)
 
-        theme_manager.apply_global_theme(win)
+        self.theme_manager.apply_global_theme(win)
 
         if not self.username:
             user_entry.focus()
