@@ -137,14 +137,33 @@ class UserApp:
         self.theme_manager.apply_global_theme(self.root)
 
     def open_settings(self):
-        from settings import SettingsWindow
+        print("Setting button clicked!")
 
-        win = SettingsWindow(
+        messagebox.showinfo(
+         "Test",
+         "Setting button is working!"
+        )
+
+        try:
+          from setting import SettingsWindow
+
+          print("Settings module imported!")
+
+          win = SettingsWindow(
             self.root,
             self.current_user,
             self
-         )
-        win.grab_set()
+        )
+
+          print("Settings window created!")
+          win.grab_set()
+
+        except Exception as e:
+          messagebox.showerror(
+            "Settings Error",
+            str(e)
+          )
+          print("ERROR:", e)
     def signup_popup(self):
         win = tk.Toplevel(self.root)
         win.title("Sign Up")
