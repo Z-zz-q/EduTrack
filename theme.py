@@ -17,22 +17,24 @@ class ThemeManager:
 
     def get_colours(self):
 
-        if self.mode == "dark":
-            return {
-                "bg": "#202124",
-                "fg": "#ffffff",
-                "frame": "#303134",
-                "button": "#444444",
-                "entry": "#3c4043"
-            }
-
+     if self.mode == "dark":
         return {
-            "bg": self.custom_bg or "#ffffff",
-            "fg": "#000000",
-            "frame": "#f0f0f0",
-            "button": "#e0e0e0",
-            "entry": "#ffffff"
+            "bg": "#202124",
+            "fg": "#ffffff",
+            "frame": "#303134",
+            "button": "#444444",
+            "entry": "#3c4043"
         }
+
+     bg = self.custom_bg or "#ffffff"
+
+     return {
+        "bg": bg,
+        "fg": "#000000",
+        "frame": bg,
+        "button": "#e0e0e0",
+        "entry": "#ffffff"
+    }
 
     def apply_global_theme(self, window):
 
