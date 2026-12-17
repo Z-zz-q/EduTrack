@@ -74,7 +74,7 @@ def update_password(username, new_password):
 # ---------------- USER ACCOUNT ----------------
 class UserApp:
     def __init__(self, root):
-        self.theme_manager = theme_manager()
+        self.theme_manager = theme_manager
         self.root = root
         self.root.title("EduTrack - User Account")
         self.root.state("zoomed")
@@ -211,7 +211,7 @@ class UserApp:
         win.transient(self.root)
         win.grab_set()
 
-        theme_manager.register_window(win)
+        self.theme_manager.register_window(win)
 
         win.columnconfigure(0, weight=1)
         win.rowconfigure(0, weight=1)

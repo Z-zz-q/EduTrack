@@ -100,6 +100,7 @@ class SettingsWindow(tk.Toplevel):
     def change_theme(self):
         self.theme_manager.mode = self.theme_var.get()
         self.theme_manager.refresh_all()
+        self.account_app.refresh_theme()
 
     def choose_music(self):
         path = filedialog.askopenfilename(

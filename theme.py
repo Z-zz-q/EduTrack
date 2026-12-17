@@ -1,84 +1,167 @@
+
 import tkinter as tk
 from tkinter import ttk
 
+
 class ThemeManager:
+
     def __init__(self):
         self.mode = "light"
         self.custom_bg = None
         self.windows = []
 
-    def register_window(self, win):
-        if win not in self.windows:
-            self.windows.append(win)
+    def register_window(self, window):
 
-    def unregister_window(self, win):
-        if win in self.windows:
-            self.windows.remove(win)
+        if window not in self.windows:
+            self.windows.append(window)
 
     def get_colours(self):
+
         if self.mode == "dark":
             return {
-                "bg": "#1e1e1e",
-                "panel": "#2b2b2b",
+                "bg": "#202124",
                 "fg": "#ffffff",
-                "entry_bg": "#3c3c3c",
-                "entry_fg": "#ffffff",
-                "active": "#4a4a4a"
-            }
-        else:
-            bg = self.custom_bg if self.custom_bg else "#ffffff"
-            return {
-                "bg": bg,
-                "panel": bg,
-                "fg": "#000000",
-                "entry_bg": "#ffffff",
-                "entry_fg": "#000000",
-                "active": "#e6e6e6"
+                "frame": "#303134",
+                "button": "#444444",
+                "entry": "#3c4043"
             }
 
-    def _apply_to_widget_tree(self, widget, colours):
+        return {
+            "bg": self.custom_bg or "#ffffff",
+            "fg": "#000000",
+            "frame": "#f0f0f0",
+            "button": "#e0e0e0",
+            "entry": "#ffffff"
+        }
+
+    def apply_global_theme(self, window):
+
+        colours = self.get_colours()
+
+        self._apply_widget_theme(window, colours)
+
+    def _apply_widget_theme(self, widget, colours):
+
         try:
-            if isinstance(widget, tk.Label):
-                widget.configure(bg=colours["bg"], fg=colours["fg"])
-            elif isinstance(widget, (tk.Frame, tk.LabelFrame)):
-                widget.configure(bg=colours["panel"])
-                if isinstance(widget, tk.LabelFrame):
-                    widget.configure(fg=colours["fg"])
+
+            if isinstance(widget, (tk.Tk, tk.Toplevel)):
+                widget.configure(bg=colours["bg"])
+
+            elif isinstance(widget, tk.Frame):
+                widget.configure(bg=colours["frame"])
+
+            elif isinstance(widget, tk.LabelFrame):
+                widget.configure(
+                    bg=colours["frame"],
+                    fg=colours["fg"]
+                )
+
+            elif isinstance(widget, tk.Label):
+                widget.configure(
+                    bg=colours["frame"],
+                    fg=colours["fg"]
+                )
+
             elif isinstance(widget, tk.Button):
-                widget.configure(bg=colours["panel"], fg=colours["fg"], activebackground=colours["active"])
+                widget.configure(
+                    bg=colours["button"],
+                    fg=colours["fg"],
+                    activebackground=colours["entry"],
+                    activeforeground=colours["fg"]
+                )
+
             elif isinstance(widget, tk.Entry):
-                widget.configure(bg=colours["entry_bg"], fg=colours["entry_fg"], insertbackground=colours["entry_fg"])
+                widget.configure(
+                    bg=colours["entry"],
+                    fg=colours["fg"],
+                    insertbackground=colours["fg"]
+                )
+
         except tk.TclError:
             pass
+
         for child in widget.winfo_children():
-            self._apply_to_widget_tree(child, colours)
+            self._apply_widget_theme(child, colours)
 
-    def apply_global_theme(self, root):
+        if isinstance(widget, (tk.Tk, tk.Toplevel)):
+            self._apply_ttk_theme()
+
+    def _apply_ttk_theme(self):
+
+        style = ttk.Style()
+
         colours = self.get_colours()
-        style = ttk.Style(root)
-        style.theme_use("clam")
-        style.configure(".", background=colours["bg"], foreground=colours["fg"])
-        style.configure("TFrame", background=colours["bg"])
-        style.configure("TLabel", background=colours["bg"], foreground=colours["fg"])
-        style.configure("TLabelframe", background=colours["panel"], foreground=colours["fg"])
-        style.configure("TLabelframe.Label", background=colours["panel"], foreground=colours["fg"])
-        style.configure("TButton", background=colours["panel"], foreground=colours["fg"])
-        style.map("TButton", background=[("active", colours["active"])])
-        style.configure("TRadiobutton", background=colours["panel"], foreground=colours["fg"])
-        style.configure("TCheckbutton", background=colours["panel"], foreground=colours["fg"])
-        style.configure("TEntry", fieldbackground=colours["entry_bg"], foreground=colours["entry_fg"], insertcolor=colours["entry_fg"])
 
-        for widget in root.winfo_children():
-            self._apply_to_widget_tree(widget, colours)
-        root.configure(bg=colours["bg"])
+        style.configure(
+            ".",
+            background=colours["frame"],
+            foreground=colours["fg"]
+        )
+
+        style.configure(
+            "TButton",
+            background=colours["button"],
+            foreground=colours["fg"]
+        )
+
+        style.configure(
+            "TLabel",
+            background=colours["frame"],
+            foreground=colours["fg"]
+        )
+
+        style.configure(
+            "TFrame",
+            background=colours["frame"]
+        )
+
+        style.configure(
+            "TLabelframe",
+            background=colours["frame"],
+            foreground=colours["fg"]
+        )
+
+        style.configure(
+            "TLabelframe.Label",
+            background=colours["frame"],
+            foreground=colours["fg"]
+        )
+
+        style.configure(
+            "TEntry",
+            fieldbackground=colours["entry"],
+            foreground=colours["fg"]
+        )
+
+        style.configure(
+            "TCombobox",
+            fieldbackground=colours["entry"],
+            foreground=colours["fg"]
+        )
+
+        style.configure(
+            "TRadiobutton",
+            background=colours["frame"],
+            foreground=colours["fg"]
+        )
 
     def refresh_all(self):
-        for win in self.windows:
+
+        active_windows = []
+
+        for window in self.windows:
+
             try:
-                if win.winfo_exists():
-                    self.apply_global_theme(win)
+
+                if window.winfo_exists():
+                    self.apply_global_theme(window)
+                    active_windows.append(window)
+
             except tk.TclError:
                 pass
-#1
 
+        self.windows = active_windows
+
+
+# Create ONE global ThemeManager instance
 theme_manager = ThemeManager()
