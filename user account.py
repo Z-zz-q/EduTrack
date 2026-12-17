@@ -4,7 +4,7 @@ import hashlib
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
-from theme import ThemeManager
+from theme import theme_manager
 from menu import show_main_menu
 
 
@@ -74,7 +74,7 @@ def update_password(username, new_password):
 # ---------------- USER ACCOUNT ----------------
 class UserApp:
     def __init__(self, root):
-        self.theme_manager = ThemeManager()
+        self.theme_manager = theme_manager()
         self.root = root
         self.root.title("EduTrack - User Account")
         self.root.state("zoomed")
@@ -137,9 +137,14 @@ class UserApp:
         self.theme_manager.apply_global_theme(self.root)
 
     def open_settings(self):
-        win = SettingsWindow(self.root, self.current_user, self)
-        win.grab_set()
+        from settings import SettingsWindow
 
+        win = SettingsWindow(
+            self.root,
+            self.current_user,
+            self
+         )
+        win.grab_set()
     def signup_popup(self):
         win = tk.Toplevel(self.root)
         win.title("Sign Up")
@@ -206,7 +211,7 @@ class UserApp:
         win.transient(self.root)
         win.grab_set()
 
-        ThemeManager.register_window(win)
+        theme_manager.register_window(win)
 
         win.columnconfigure(0, weight=1)
         win.rowconfigure(0, weight=1)
