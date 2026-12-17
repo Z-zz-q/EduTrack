@@ -39,7 +39,7 @@ SUBJECTS_CREDITS  = {
         "Principles of Physics": 3,
     
         "Academic English": 3,
-        "Mathematics III": None,
+        "Mathematics III": 4,
         "Mini IT Project": 3,
 
 
@@ -285,41 +285,77 @@ class CGPAPage:
             )
 
     def add_subject(self):
-        subject = self.combo_subject.get().strip()
-        credit_text = self.credit_var.get().strip()
-        grade = self.combo_grade.get()
+     subject = self.combo_subject.get().strip()
+     credit_text = self.credit_var.get().strip()
+     grade = self.combo_grade.get()
 
-        # Validation
-        if not subject:
-            messagebox.showwarning("Error", "Please enter subject name.")
-            return
+    # Validation
+     if not subject:
+        messagebox.showwarning(
+            "Error", "Please enter subject name."
+        )
+        return
 
-        try:
-            credit = int(credit_text)
-            if credit <= 0:
-                raise ValueError
-        except ValueError:
-            messagebox.showwarning("Error", "Credit hour must be a positive number.")
-            return
+     if not grade:
+        messagebox.showwarning(
+            "Error", "Please select a grade."
+        )
+        return
 
-        # Insert into database
-        conn = sqlite3.connect(DB_NAME)
+     try:
+        credit = int(credit_text)
+
+        if credit <= 0:
+            raise ValueError
+
+     except ValueError:
+        messagebox.showwarning(
+            "Error",
+            "Credit hour must be a positive number."
+        )
+        return
+
+    # Insert into database
+     conn = sqlite3.connect(DB_NAME)
+
+     try:
         cur = conn.cursor()
 
         cur.execute("""
-            INSERT INTO grades (username, subject, credit_hour, grade)
+            INSERT INTO grades
+            (username, subject, credit_hour, grade)
             VALUES (?, ?, ?, ?)
-        """, (self.username, subject, credit, grade))
+        """, (
+            self.username,
+            subject,
+            credit,
+            grade
+        ))
 
         conn.commit()
+
+     except sqlite3.Error as e:
+        messagebox.showerror(
+            "Database Error", str(e)
+        )
+        return
+
+     finally:
         conn.close()
 
-        # Clear inputs
-        self.combo_subject.delete(0, tk.END)
-        self.update_credit_hour(0, tk.END)
-        self.combo_grade.current(0)
+    # Clear inputs
+     self.combo_subject.set("")
+     self.credit_var.set("")
+     self.combo_grade.current(0)
 
-        self.load_subjects()
+     self.update_credit_hour()
+
+    # Refresh table
+     self.load_subjects()
+
+
+
+    
 
     def load_subjects(self):
         # Clear table
@@ -357,12 +393,11 @@ class CGPAPage:
                     subject,
                     credit,
                     grade,
-                    f"{grade_point_total:.2f}",
-                    "Delete"
-                ),
-                tags=(str(record_id),)
-            )
-
+                    f"{point:.2f}",
+                     "Delete"
+                 ),
+                 tags=(str(record_id),)
+)
         # Calculate GPA / CGPA
         if total_credit > 0:
             gpa = total_points / total_credit
