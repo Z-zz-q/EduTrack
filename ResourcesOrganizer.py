@@ -167,6 +167,151 @@ def load_resources():
 
 
 
+def edit_selected_resource():
+    selected = resources_table.selection()
+
+    if not selected:
+        messagebox.showwarning(
+            "No Selection",
+            "Please select a resource to edit."
+        )
+        return
+
+    resource_id = int(selected[0])
+
+    connection = sqlite3.connect(DATABASE_PATH)
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT subject, resource_type, title, tags
+        FROM resources
+        WHERE id = ? AND is_deleted = 0
+    """, (resource_id,))
+
+    resource = cursor.fetchone()
+    connection.close()
+
+    if resource is None:
+        messagebox.showerror(
+            "Error",
+            "Resource not found."
+        )
+        return
+
+    current_subject, current_type, current_title, current_tags = resource
+
+    edit_window = tk.Toplevel(root)
+    edit_window.title("Edit Resource")
+    edit_window.geometry("400x350")
+    edit_window.resizable(False, False)
+
+    # Subject
+    ttk.Label(edit_window, text="Subject:").pack(pady=(15, 5))
+
+    subject_var = tk.StringVar(value=current_subject)
+    ttk.Entry(
+        edit_window,
+        textvariable=subject_var,
+        width=40
+    ).pack()
+
+    # Resource Type
+    ttk.Label(edit_window, text="Type:").pack(pady=(10, 5))
+
+    type_var = tk.StringVar(value=current_type)
+    ttk.Combobox(
+        edit_window,
+        textvariable=type_var,
+        values=["Notes", "Slides", "Past Year Questions"],
+        state="readonly",
+        width=37
+    ).pack()
+
+    # Title
+    ttk.Label(edit_window, text="Title:").pack(pady=(10, 5))
+
+    title_var = tk.StringVar(value=current_title)
+    ttk.Entry(
+        edit_window,
+        textvariable=title_var,
+        width=40
+    ).pack()
+
+    # Tags
+    ttk.Label(edit_window, text="Tags:").pack(pady=(10, 5))
+
+    tags_var = tk.StringVar(value=current_tags or "")
+    ttk.Entry(
+        edit_window,
+        textvariable=tags_var,
+        width=40
+    ).pack()
+
+    def save_changes():
+        new_subject = subject_var.get().strip()
+        new_type = type_var.get()
+        new_title = title_var.get().strip()
+        new_tags = tags_var.get().strip()
+
+        if not new_subject or not new_title:
+            messagebox.showwarning(
+                "Missing Information",
+                "Subject and Title cannot be empty.",
+                parent=edit_window
+            )
+            return
+
+        connection = sqlite3.connect(DATABASE_PATH)
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                UPDATE resources
+                SET subject = ?,
+                    resource_type = ?,
+                    title = ?,
+                    tags = ?
+                WHERE id = ? AND is_deleted = 0
+            """, (
+                new_subject,
+                new_type,
+                new_title,
+                new_tags,
+                resource_id
+            ))
+
+            connection.commit()
+
+        except sqlite3.Error as error:
+            connection.rollback()
+            messagebox.showerror(
+                "Database Error",
+                str(error),
+                parent=edit_window
+            )
+            return
+
+        finally:
+            connection.close()
+
+        edit_window.destroy()
+        load_resources()
+
+        messagebox.showinfo(
+            "Success",
+            "Resource information updated successfully."
+        )
+
+    ttk.Button(
+        edit_window,
+        text="Save Changes",
+        command=save_changes
+    ).pack(pady=20)
+
+
+
+
 def open_resource(event):
     """Opens the selected study resource."""
 
@@ -593,6 +738,13 @@ form_frame.columnconfigure(1, weight=1)  # Lets input fields expand with the win
 # Resource management buttons
 action_frame = ttk.Frame(main_frame)
 action_frame.pack(fill="x", pady=10)
+
+ttk.Button(
+    action_frame,
+    text="Edit Resource",
+    command=edit_selected_resource,
+    width=20
+).pack(side="left", padx=5)
 
 ttk.Button(
     action_frame,
