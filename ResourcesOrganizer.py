@@ -381,6 +381,26 @@ def create_database():
     connection.commit()        # Saves the table creation
     connection.close()         # Closes the database connection
 
+def create_reminders_table():
+    """Creates the table used to store study-resource reminders."""
+
+    connection = sqlite3.connect(DATABASE_PATH)  # Connects to the database
+    cursor = connection.cursor()  # Creates a cursor to run SQL commands
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS reminders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            resource_id INTEGER NOT NULL,
+            reminder_date TEXT NOT NULL,
+            reminder_message TEXT NOT NULL,
+            is_completed INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (resource_id) REFERENCES resources(id)
+        )
+    """)
+
+    connection.commit()  # Saves the table creation
+    connection.close()  # Closes the database connection
+
 
 def move_to_trash(resource_id):
     """Moves a resource as deleted without removing it permanently."""
@@ -649,6 +669,7 @@ def show_trash():
 
 
 create_database()  # Creates the database table when this file runs
+create_reminders_table()  # Creates the reminders table when the application starts
 
 
 root = tk.Tk()                                          # Creates the main application window
