@@ -221,7 +221,20 @@ class UserApp:
             win.destroy()
 
             self.theme_manager.apply_global_theme(win)
+            ttk.Button(
+             center,
+             text="Sign Up",
+              width=25,
+             command=do_signup
+            ).grid(
+              row=3,
+            column=0,
+             columnspan=2,
+              pady=40,
+            ipady=10
+            )
         entry_user.focus()
+        
 
     def login_popup(self):
         win = tk.Toplevel(self.root)

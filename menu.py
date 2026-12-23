@@ -55,7 +55,7 @@ def open_feature(filename, root):
 def logout(root):
     """Closes Main Menu and returns to User Account."""
 
-    feature_path = PROJECT_DIR / "user account.py"
+    feature_path = PROJECT_DIR / "user_account.py"
 
     if feature_path.exists():
         try:
