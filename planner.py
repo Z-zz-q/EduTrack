@@ -52,11 +52,87 @@ def refresh_calendar():
     cal.tag_config("schedule", background="lightblue", foreground="black")
 
 
+# Create time dropdowns
+def create_time_input(parent, label):
+    tk.Label(parent, text=label).pack()
+
+    frame = tk.Frame(parent)
+    frame.pack(pady=5)
+
+    hour = ttk.Combobox(
+        frame, values=[f"{i:02d}" for i in range(1, 13)],
+        width=4, state="readonly"
+    )
+    hour.set("12")
+    hour.pack(side="left")
+
+    tk.Label(frame, text=":").pack(side="left")
+
+    minute1 = ttk.Combobox(
+        frame, values=[str(i) for i in range(6)],
+        width=2, state="readonly"
+    )
+    minute1.set("0")
+    minute1.pack(side="left")
+
+    minute2 = ttk.Combobox(
+        frame, values=[str(i) for i in range(10)],
+        width=2, state="readonly"
+    )
+    minute2.set("0")
+    minute2.pack(side="left")
+
+    period = ttk.Combobox(
+        frame, values=["AM", "PM"],
+        width=4, state="readonly"
+    )
+    period.set("AM")
+    period.pack(side="left", padx=5)
+
+    return hour, minute1, minute2, period
+    
+
+# Convert dropdown values to 24-hour format
+def get_time(inputs):
+    hour, minute1, minute2, period = inputs
+
+    h = int(hour.get())
+    minute = minute1.get() + minute2.get()
+
+    if period.get() == "AM":
+        h = 0 if h == 12 else h
+    else:
+        h = 12 if h == 12 else h + 12
+
+    return f"{h:02d}:{minute}"
+
+
+# Set dropdown values from database time
+def set_time(inputs, time_value):
+    hour, minute1, minute2, period = inputs
+
+    time_obj = datetime.strptime(time_value, "%H:%M")
+
+    h = time_obj.hour
+    minute = time_obj.strftime("%M")
+
+    period.set("AM" if h < 12 else "PM")
+
+    h = h % 12
+    if h == 0:
+        h = 12
+
+    hour.set(f"{h:02d}")
+    minute1.set(minute[0])
+    minute2.set(minute[1])
+
+
+
 #Save schedule
 def save_event():
     subject = subject_entry.get().strip()
-    start_time = start_entry.get().strip()
-    end_time = end_entry.get().strip()
+    start_time = get_time(start_inputs)
+    end_time = get_time(end_inputs)
 
     if not subject or not start_time or not end_time:
         messagebox.showerror("Error", "Please fill in all fields." , parent=editor)
@@ -174,11 +250,8 @@ def select_event(event):
         subject_entry.delete(0, tk.END)
         subject_entry.insert(0, event_data[0])
 
-        start_entry.delete(0, tk.END)
-        start_entry.insert(0, event_data[1])
-
-        end_entry.delete(0, tk.END)
-        end_entry.insert(0, event_data[2])
+        set_time(start_inputs, event_data[1])
+        set_time(end_inputs, event_data[2])
 
         current_event_id[0] = event_id
 
@@ -212,14 +285,18 @@ def clear_fields():
     current_event_id[0] = None
 
     subject_entry.delete(0, tk.END)
-    start_entry.delete(0, tk.END)
-    end_entry.delete(0, tk.END)
+    for inputs in [start_inputs, end_inputs]:
+        inputs[0].set("12")
+        inputs[1].set("0")
+        inputs[2].set("0")
+        inputs[3].set("AM")
 
 
 #Open schedule editor
 def open_day_editor(event=None):
     global editor, subject_entry, start_entry, end_entry
     global event_listbox, event_ids, current_event_id, selected_date
+    global start_inputs, end_inputs
 
     selected_date = cal.selection_get().strftime("%Y-%m-%d")
     current_event_id = [None]  # Use a list to hold the current event ID
@@ -239,13 +316,10 @@ def open_day_editor(event=None):
     subject_entry = tk.Entry(editor, width=30)
     subject_entry.pack(pady=5)
 
-    tk.Label(editor, text="Start Time (HH:MM):").pack()
-    start_entry = tk.Entry(editor, width=30)
-    start_entry.pack(pady=5)
+    global start_inputs, end_inputs
 
-    tk.Label(editor, text="End Time (HH:MM):").pack()
-    end_entry = tk.Entry(editor, width=30)
-    end_entry.pack(pady=5)
+    start_inputs = create_time_input(editor, "Start Time:")
+    end_inputs = create_time_input(editor, "End Time:")
 
     tk.Button(
         editor,
