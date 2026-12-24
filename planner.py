@@ -1,12 +1,19 @@
 import sqlite3
 import tkinter as tk
 from tkinter import messagebox, ttk
+from tkinter import font as tkfont
 from tkcalendar import Calendar
 from datetime import datetime, timedelta
 import os
 
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
+
+BASE_WIDTH = 650
+BASE_HEIGHT = 750
+
+ui_scale = 1.0
+main_widgets = []
 
 
 #Connect to database
@@ -26,6 +33,68 @@ def connect_db():
 
     conn.commit()
     return conn
+
+
+#UI scaling
+def add_main_widget(widget, padx=0, pady=0):
+    widget.pack(padx=padx, pady=pady)
+    main_widgets.append((widget, padx, pady))
+
+def resize_ui(event):
+    global ui_scale
+
+    if event.widget != window:
+        return
+
+    new_scale = min(
+        event.width / BASE_WIDTH,
+        event.height / BASE_HEIGHT
+    )
+
+    new_scale = max(0.7, min(new_scale, 1.8))
+
+    if abs(new_scale - ui_scale) < 0.02:
+        return
+
+    ui_scale = new_scale
+
+    #Resize fonts
+    title_font.configure(size=max(10, int(16 * ui_scale)))
+    normal_font.configure(size=max(8, int(10 * ui_scale)))
+    heading_font.configure(size=max(8, int(12 * ui_scale)))
+    calendar_font.configure(size=max(8, int(10 * ui_scale)))
+    calendar_header_font.configure(size=max(9, int(11 * ui_scale)))
+
+    # Resize calendar
+    cal.configure(
+        font=calendar_font,
+        headerfont=calendar_header_font
+    )
+
+    # Resize timetable
+    style.configure(
+        "Treeview",
+        font=normal_font,
+        rowheight=int(25 * ui_scale)
+    )
+
+    style.configure(
+        "Treeview.Heading",
+        font=heading_font
+    )
+
+    for column in columns:
+        timetable_table.column(
+            column,
+            width=int(110 * ui_scale)
+        )
+
+    # Resize spacing
+    for widget, padx, pady in main_widgets:
+        widget.pack_configure(
+            padx=int(padx * ui_scale),
+            pady=int(pady * ui_scale)
+        )
 
 
 #Refresh calendar events
@@ -52,12 +121,15 @@ def refresh_calendar():
     cal.tag_config("schedule", background="lightblue", foreground="black")
 
 
-# Create time dropdowns
+# Time dropdowns
 def create_time_input(parent, label):
-    tk.Label(parent, text=label).pack()
+    tk.Label(parent, text=label, font=("Helvetica", max(8, int(10 * ui_scale)))
+    ).pack()
 
     frame = tk.Frame(parent)
-    frame.pack(pady=5)
+    frame.pack(pady=int(5 * ui_scale))
+
+    width_scale = max(3, int(4 * ui_scale))
 
     hour = ttk.Combobox(
         frame, values=[f"{i:02d}" for i in range(1, 13)],
@@ -128,14 +200,14 @@ def set_time(inputs, time_value):
 
 
 
-#Save schedule
+#Save event
 def save_event():
     subject = subject_entry.get().strip()
     start_time = get_time(start_inputs)
     end_time = get_time(end_inputs)
 
     if not subject or not start_time or not end_time:
-        messagebox.showerror("Error", "Please fill in all fields." , parent=editor)
+        messagebox.showerror("Error", "Please enter a subject." , parent=editor)
         return
 
     try:
@@ -147,7 +219,7 @@ def save_event():
             return
 
     except ValueError:
-        messagebox.showerror("Error", "Please enter valid time in HH:MM format.", parent=editor)
+        messagebox.showerror("Error", "Please select a valid time.", parent=editor)
         return
 
     conn = connect_db()
@@ -201,7 +273,7 @@ def save_event():
 
     clear_fields()
 
-#Load schedule for selected date
+#Load event
 def load_day_events():
     event_listbox.delete(0, tk.END)
 
@@ -256,13 +328,15 @@ def select_event(event):
         current_event_id[0] = event_id
 
 
-#Delete schedule
+#Delete event
 def delete_event():
     if not current_event_id[0]:
         messagebox.showerror("Error", "No event selected to delete.", parent=editor)
         return
 
-    if not messagebox.askyesno("Confirm Delete", "Delete this schedule?", parent=editor):
+    comfirm = messagebox.askyesno("Confirm Delete", "Delete this schedule?", parent=editor)
+
+    if not confirm:
         return
 
     conn = connect_db()
@@ -270,10 +344,9 @@ def delete_event():
         DELETE FROM planner_calendar_events
         WHERE id = ?
     """, (current_event_id[0],))
+
     conn.commit()
     conn.close()
-
-    current_event_id[0] = None
 
     clear_fields()
     refresh_calendar()
@@ -285,6 +358,7 @@ def clear_fields():
     current_event_id[0] = None
 
     subject_entry.delete(0, tk.END)
+
     for inputs in [start_inputs, end_inputs]:
         inputs[0].set("12")
         inputs[1].set("0")
@@ -294,7 +368,7 @@ def clear_fields():
 
 #Open schedule editor
 def open_day_editor(event=None):
-    global editor, subject_entry, start_entry, end_entry
+    global editor, subject_entry
     global event_listbox, event_ids, current_event_id, selected_date
     global start_inputs, end_inputs
 
@@ -304,7 +378,13 @@ def open_day_editor(event=None):
 
     editor = tk.Toplevel(window)
     editor.title("Manage Schedule")
-    editor.geometry("400x400")
+
+    editor.geometry(f"{int(400 * ui_scale)}x{int(400 * ui_scale)}")
+
+    editor.transient(window)
+
+    editor_font_size = max(8, int(10 * ui_scale))
+    editor_heading_size = max(9, int(12 * ui_scale))
 
     tk.Label(
         editor,
@@ -312,11 +392,13 @@ def open_day_editor(event=None):
         font=("Helvetica", 12, "bold")
         ).pack(pady=5)
 
-    tk.Label(editor, text="Subject:").pack()
-    subject_entry = tk.Entry(editor, width=30)
-    subject_entry.pack(pady=5)
+    tk.Label(editor, text="Subject:", font=("Helvetica", editor_font_size))
 
-    global start_inputs, end_inputs
+    subject_entry = tk.Entry(
+        editor,
+        width=max(20, int(30 * ui_scale)),
+        font=("Helvetica", editor_font_size))
+    subject_entry.pack(pady=5)
 
     start_inputs = create_time_input(editor, "Start Time:")
     end_inputs = create_time_input(editor, "End Time:")
@@ -328,16 +410,20 @@ def open_day_editor(event=None):
     tk.Label(
         editor,
         text="Scheduled on this date:",
-        font=("Helvetica", 12, "bold")
+        font=("Helvetica", editor_heading_size, 12, "bold")
         ).pack(pady=5)
 
-    event_listbox = tk.Listbox(editor, width=42, height=6)
+    event_listbox = tk.Listbox(
+        editor,
+        width=max(30, int(42 * ui_scale)), height=6,
+        font=("Helvetica", editor_font_size))
     event_listbox.pack(pady=5)
     event_listbox.bind("<<ListboxSelect>>", select_event)
 
     tk.Button(
         editor,
-        text="Delete Selected Schedule", command=delete_event).pack(pady=8)
+        text="Delete Selected Schedule", command=delete_event,
+        font=("Helvetica", editor_font_size)).pack(pady=8)
 
     load_day_events()  # Load events for the selected date when editor opens
 
@@ -395,30 +481,94 @@ def generate_timetable():
 
 
 
+ui_scale = 1.0
+main_widgets = []
+
+def add_main_widget(widget, padx=0, pady=0):
+    widget.pack(padx=padx, pady=pady)
+    main_widgets.append((widget, padx, pady))
 
 
 #UI
 window = tk.Tk()
 window.title("Study Planner")
 window.geometry("650x750")
+window.minsize(455, 525)
 
-tk.Label(window, text="Study Planner", font=("Helvetica", 16)).pack(pady=10)
+# Fonts
+title_font = tkfont.Font(
+    family="Helvetica",
+    size=16
+)
 
-tk.Label(window, text="Select a date to add or manage your schedule.").pack(pady=5)
+normal_font = tkfont.Font(
+    family="Helvetica",
+    size=10
+)
 
-cal = Calendar(window, selectmode="day", date_pattern="yyyy-mm-dd")
-cal.pack(pady=10)
+heading_font = tkfont.Font(
+    family="Arial",
+    size=12,
+    weight="bold"
+)
+
+calendar_font = tkfont.Font(
+    family="Helvetica",
+    size=10
+)
+
+calendar_header_font = tkfont.Font(
+    family="Helvetica",
+    size=11
+)
+
+# Style
+style = ttk.Style(window)
+
+style.configure(
+    "Treeview",
+    font=normal_font,
+    rowheight=25
+)
+
+style.configure(
+    "Treeview.Heading",
+    font=heading_font
+)
+
+#Main title
+title_label = tk.Label(window, text="Study Planner", font=title_font)
+add_main_widget(title_label, pady=10)
+
+#INstruction
+instruction_label = tk.Label(
+    window, text="Select a date to add or manage your schedule.",
+    font=normal_font)
+add_main_widget(instruction_label, pady=5)
+
+#Calendar
+cal = Calendar(window, selectmode="day", date_pattern="yyyy-mm-dd",
+    font=calendar_font,
+    headerfont=calendar_header_font)
+add_main_widget(cal, pady=10)
 
 cal.bind("<<CalendarSelected>>", open_day_editor)
 
-tk.Button(
+#Generate button
+generate_button = tk.Button(
     window, text="Generate Timetable",
-    command=generate_timetable, width=25).pack(pady=10)
-
+    command=generate_timetable, width=25,
+    font=normal_font)
+add_main_widget(generate_button, pady=10)
 
 #Timetable Table
-tk.Label(window, text="Weekly Timetable", font=("Arial", 12, "bold")).pack(pady=5)
+timetable_title = tk.Label(
+    window,
+    text="Weekly Timetable",
+    font=heading_font)
+add_main_widget(timetable_title, pady=5)
 
+#Timetable table
 columns = ("Day", "Date", "Subject", "Start Time", "End Time")
 
 timetable_table = ttk.Treeview(window, columns=columns, show="headings", height=12)
@@ -427,12 +577,16 @@ for column in columns:
     timetable_table.heading(column, text=column)
     timetable_table.column(column, width=110, anchor="center")
 
-timetable_table.pack(pady=10)
+add_main_widget(timetable_table, pady=10)
 
+#initialize database and calendar
 connect_db().close()
 refresh_calendar()
 
+#Resize event
+window.bind("<Configure>", resize_ui)
+
 window.mainloop()
 
-###change time to drop down list and 24hr to am and pm
+
 
