@@ -415,8 +415,8 @@ def open_day_editor(event=None):
 
     event_listbox = tk.Listbox(
         editor,
-        width=max(30, int(42 * ui_scale)), height=6,
-        font=("Helvetica", editor_font_size))
+        width=42, height=6,
+        font=normal_font)
     event_listbox.pack(pady=5)
     event_listbox.bind("<<ListboxSelect>>", select_event)
 
@@ -464,9 +464,9 @@ def generate_timetable():
             event for event in events if event[1] == date_key
         ]
 
-    for subject, study_date, start, end in day_events:
-        timetable_table.insert("", tk.END,
-        values=(day, date_text, subject, start, end))
+        for subject, study_date, start, end in day_events:
+            timetable_table.insert("", tk.END,
+            values=(day, date_text, subject, start, end))
 
 
 
@@ -541,7 +541,7 @@ cal = Calendar(window, selectmode="day", date_pattern="yyyy-mm-dd",
     headerfont=calendar_header_font)
 add_main_widget(cal, pady=10)
 
-cal.bind("<<CalendarSelected>>", open_day_editor)
+cal.bind("<Double-1>", open_day_editor)
 
 #Generate button
 generate_button = tk.Button(
