@@ -389,15 +389,15 @@ def open_day_editor(event=None):
     tk.Label(
         editor,
         text=f"Date: {selected_date}",
-        font=("Helvetica", 12, "bold")
+        font=heading_font
         ).pack(pady=5)
 
-    tk.Label(editor, text="Subject:", font=("Helvetica", editor_font_size))
+    tk.Label(editor, text="Subject:", font=normal_font)
 
     subject_entry = tk.Entry(
         editor,
-        width=max(20, int(30 * ui_scale)),
-        font=("Helvetica", editor_font_size))
+        width=30,
+        font=normal_font)
     subject_entry.pack(pady=5)
 
     start_inputs = create_time_input(editor, "Start Time:")
@@ -410,7 +410,7 @@ def open_day_editor(event=None):
     tk.Label(
         editor,
         text="Scheduled on this date:",
-        font=("Helvetica", editor_heading_size, 12, "bold")
+        font=heading_font
         ).pack(pady=5)
 
     event_listbox = tk.Listbox(
@@ -464,20 +464,9 @@ def generate_timetable():
             event for event in events if event[1] == date_key
         ]
 
-        if not day_events:
-            timetable_table.insert(
-                "",
-                tk.END,
-                values=(day, date_text, "No Schedule", "-", "-")
-            )
-
-        else:
-            for subject, study_date, start, end in day_events:
-                timetable_table.insert(
-                    "",
-                    tk.END,
-                    values=(day, date_text, subject, start, end)
-                )
+    for subject, study_date, start, end in day_events:
+        timetable_table.insert("", tk.END,
+        values=(day, date_text, subject, start, end))
 
 
 
