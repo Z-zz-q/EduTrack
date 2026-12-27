@@ -536,12 +536,24 @@ instruction_label = tk.Label(
 add_main_widget(instruction_label, pady=5)
 
 #Calendar
+def bind_calendar_double_click(widget):
+    widget.bind(
+        "<Double-1>",
+        lambda event: window.after_idle(open_day_editor),
+        add="+"
+    )
+
+    for child in widget.winfo_children():
+        bind_calendar_double_click(child)
+
 cal = Calendar(window, selectmode="day", date_pattern="yyyy-mm-dd",
     font=calendar_font,
     headerfont=calendar_header_font)
 add_main_widget(cal, pady=10)
 
-cal.bind("<Double-1>", open_day_editor)
+bind_calendar_double_click(cal)
+
+
 
 #Generate button
 generate_button = tk.Button(
