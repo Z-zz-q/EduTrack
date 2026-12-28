@@ -74,7 +74,7 @@ def init_grade_table():
     conn.close()
 
 
-class CGPAPage:
+class GPAPage:
     def __init__(self, root, username):
         self.root = root
         self.username = username
@@ -332,12 +332,13 @@ class CGPAPage:
                 fg="blue"
             )
 
-        def add_subject(self):
+        
+    def add_subject(self):
         subject = self.combo_subject.get().strip()
         credit_text = self.credit_var.get().strip()
         grade = self.combo_grade.get()
 
-        # Validation
+    # Validation
         if not subject:
             messagebox.showwarning(
                 "Error", "Please enter subject name."
@@ -346,7 +347,7 @@ class CGPAPage:
 
         if not grade:
             messagebox.showwarning(
-                "Error", "Please select a grade."
+             "Error", "Please select a grade."
             )
             return
 
@@ -354,16 +355,16 @@ class CGPAPage:
             credit = int(credit_text)
 
             if credit <= 0:
-                raise ValueError
+             raise ValueError
 
         except ValueError:
             messagebox.showwarning(
-                "Error",
-                "Credit hour must be a positive number."
+            "Error",
+            "Credit hour must be a positive number."
             )
             return
 
-        # Insert into database
+    # Insert into database
         conn = sqlite3.connect(DB_NAME)
 
         try:
@@ -386,20 +387,20 @@ class CGPAPage:
         except sqlite3.Error as e:
             messagebox.showerror(
                 "Database Error", str(e)
-            )
+             )
             return
 
         finally:
             conn.close()
 
-        # Clear inputs
+    # Clear inputs
         self.combo_subject.set("")
         self.credit_var.set("")
         self.combo_grade.current(0)
 
         self.update_credit_hour()
 
-        # Refresh table
+    # Refresh table
         self.load_subjects()
 
 
@@ -505,5 +506,5 @@ if __name__ == "__main__":
     
     test_username = "kai_xuan"
 
-    app = CGPAPage(root, test_username)
+    app = GPAPage(root, test_username)
     root.mainloop()

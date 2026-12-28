@@ -1,0 +1,220 @@
+[1mdiff --git a/cgpa.py b/cgpa.py[m
+[1mindex e69de29..647eadc 100644[m
+[1m--- a/cgpa.py[m
+[1m+++ b/cgpa.py[m
+[36m@@ -0,0 +1,215 @@[m
+[32m+[m
+[32m+[m[32mimport tkinter as tk[m
+[32m+[m[32mfrom tkinter import ttk[m
+[32m+[m[32mimport sqlite3[m
+[32m+[m
+[32m+[m[32mDB_NAME = "edutrack.db"[m
+[32m+[m
+[32m+[m[32mGRADE_POINT = {[m
+[32m+[m[32m    "A+": 4.00,[m
+[32m+[m[32m    "A": 4.00,[m
+[32m+[m[32m    "A-": 3.67,[m
+[32m+[m[32m    "B+": 3.33,[m
+[32m+[m[32m    "B": 3.00,[m
+[32m+[m[32m    "B-": 2.67,[m
+[32m+[m[32m    "C+": 2.33,[m
+[32m+[m[32m    "C": 2.00,[m
+[32m+[m[32m    "C-": 1.67,[m
+[32m+[m[32m    "D+": 1.33,[m
+[32m+[m[32m    "D": 1.00,[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32mTRIMESTERS = [[m
+[32m+[m[32m    "Trimester 1",[m
+[32m+[m[32m    "Trimester 2",[m
+[32m+[m[32m    "Trimester 3"[m
+[32m+[m[32m][m
+[32m+[m
+[32m+[m
+[32m+[m[32mclass CGPAPage:[m
+[32m+[m
+[32m+[m[32m    def __init__(self, root, username):[m
+[32m+[m[32m        self.root = root[m
+[32m+[m[32m        self.username = username[m
+[32m+[m
+[32m+[m[32m        self.root.title("CGPA Calculator")[m
+[32m+[m[32m        self.root.geometry("820x620")[m
+[32m+[m
+[32m+[m[32m        # ===== Title =====[m
+[32m+[m[32m        title = tk.Label([m
+[32m+[m[32m            root,[m
+[32m+[m[32m            text="Cumulative GPA (CGPA)",[m
+[32m+[m[32m            font=("Arial", 18, "bold")[m
+[32m+[m[32m        )[m
+[32m+[m[32m        title.pack(pady=15)[m
+[32m+[m
+[32m+[m[32m        subtitle = tk.Label([m
+[32m+[m[32m            root,[m
+[32m+[m[32m            text=f"Logged in as: {username}",[m
+[32m+[m[32m            font=("Arial", 10)[m
+[32m+[m[32m        )[m
+[32m+[m[32m        subtitle.pack()[m
+[32m+[m
+[32m+[m[32m        # ===== Trimester Table =====[m
+[32m+[m[32m        table_frame = tk.Frame(root)[m
+[32m+[m[32m        table_frame.pack(padx=20, pady=20, fill="x")[m
+[32m+[m
+[32m+[m[32m        columns = ([m
+[32m+[m[32m            "trimester",[m
+[32m+[m[32m            "credit",[m
+[32m+[m[32m            "points",[m
+[32m+[m[32m            "gpa"[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        self.tree = ttk.Treeview([m
+[32m+[m[32m            table_frame,[m
+[32m+[m[32m            columns=columns,[m
+[32m+[m[32m            show="headings",[m
+[32m+[m[32m            height=5[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        self.tree.heading("trimester", text="Trimester")[m
+[32m+[m[32m        self.tree.heading("credit", text="Total Credit Hours")[m
+[32m+[m[32m        self.tree.heading("points", text="Total Grade Points")[m
+[32m+[m[32m        self.tree.heading("gpa", text="GPA")[m
+[32m+[m
+[32m+[m[32m        self.tree.column("trimester", width=150, anchor="center")[m
+[32m+[m[32m        self.tree.column("credit", width=160, anchor="center")[m
+[32m+[m[32m        self.tree.column("points", width=160, anchor="center")[m
+[32m+[m[32m        self.tree.column("gpa", width=120, anchor="center")[m
+[32m+[m
+[32m+[m[32m        self.tree.pack(fill="x")[m
+[32m+[m
+[32m+[m[32m        # ===== CGPA Result =====[m
+[32m+[m[32m        result_frame = tk.LabelFrame([m
+[32m+[m[32m            root,[m
+[32m+[m[32m            text="Overall CGPA Result",[m
+[32m+[m[32m            font=("Arial", 11, "bold"),[m
+[32m+[m[32m            padx=15,[m
+[32m+[m[32m            pady=15[m
+[32m+[m[32m        )[m
+[32m+[m[32m        result_frame.pack(padx=20, pady=15, fill="x")[m
+[32m+[m
+[32m+[m[32m        self.label_total_credit = tk.Label([m
+[32m+[m[32m            result_frame,[m
+[32m+[m[32m            text="Total Credit Hours: 0",[m
+[32m+[m[32m            font=("Arial", 11)[m
+[32m+[m[32m        )[m
+[32m+[m[32m        self.label_total_credit.pack(anchor="w", pady=5)[m
+[32m+[m
+[32m+[m[32m        self.label_total_points = tk.Label([m
+[32m+[m[32m            result_frame,[m
+[32m+[m[32m            text="Total Grade Points: 0.00",[m
+[32m+[m[32m            font=("Arial", 11)[m
+[32m+[m[32m        )[m
+[32m+[m[32m        self.label_total_points.pack(anchor="w", pady=5)[m
+[32m+[m
+[32m+[m[32m        self.label_cgpa = tk.Label([m
+[32m+[m[32m            result_frame,[m
+[32m+[m[32m            text="Overall CGPA: 0.00",[m
+[32m+[m[32m            font=("Arial", 16, "bold")[m
+[32m+[m[32m        )[m
+[32m+[m[32m        self.label_cgpa.pack(anchor="w", pady=10)[m
+[32m+[m
+[32m+[m[32m        # ===== Refresh Button =====[m
+[32m+[m[32m        refresh_btn = tk.Button([m
+[32m+[m[32m            root,[m
+[32m+[m[32m            text="Refresh CGPA",[m
+[32m+[m[32m            command=self.load_cgpa[m
+[32m+[m[32m        )[m
+[32m+[m[32m        refresh_btn.pack(pady=10)[m
+[32m+[m
+[32m+[m[32m        self.load_cgpa()[m
+[32m+[m
+[32m+[m[32m    def load_cgpa(self):[m
+[32m+[m
+[32m+[m[32m        # Clear previous table[m
+[32m+[m[32m        for item in self.tree.get_children():[m
+[32m+[m[32m            self.tree.delete(item)[m
+[32m+[m
+[32m+[m[32m        conn = sqlite3.connect(DB_NAME)[m
+[32m+[m[32m        cur = conn.cursor()[m
+[32m+[m
+[32m+[m[32m        cur.execute("""[m
+[32m+[m[32m            SELECT semester, credit_hour, grade[m
+[32m+[m[32m            FROM grades[m
+[32m+[m[32m            WHERE username = ?[m
+[32m+[m[32m            AND semester IN (?, ?, ?)[m
+[32m+[m[32m        """, ([m
+[32m+[m[32m            self.username,[m
+[32m+[m[32m            TRIMESTERS[0],[m
+[32m+[m[32m            TRIMESTERS[1],[m
+[32m+[m[32m            TRIMESTERS[2][m
+[32m+[m[32m        ))[m
+[32m+[m
+[32m+[m[32m        rows = cur.fetchall()[m
+[32m+[m[32m        conn.close()[m
+[32m+[m
+[32m+[m[32m        total_credit = 0[m
+[32m+[m[32m        total_points = 0.0[m
+[32m+[m
+[32m+[m[32m        # Calculate each trimester[m
+[32m+[m[32m        for trimester in TRIMESTERS:[m
+[32m+[m
+[32m+[m[32m            trimester_credit = 0[m
+[32m+[m[32m            trimester_points = 0.0[m
+[32m+[m
+[32m+[m[32m            for semester, credit, grade in rows:[m
+[32m+[m
+[32m+[m[32m                if semester == trimester:[m
+[32m+[m
+[32m+[m[32m                    point = GRADE_POINT.get(grade, 0)[m
+[32m+[m
+[32m+[m[32m                    trimester_credit += credit[m
+[32m+[m[32m                    trimester_points += credit * point[m
+[32m+[m
+[32m+[m[32m            if trimester_credit > 0:[m
+[32m+[m[32m                trimester_gpa = ([m
+[32m+[m[32m                    trimester_points / trimester_credit[m
+[32m+[m[32m                )[m
+[32m+[m[32m            else:[m
+[32m+[m[32m                trimester_gpa = 0.0[m
+[32m+[m
+[32m+[m[32m            self.tree.insert([m
+[32m+[m[32m                "",[m
+[32m+[m[32m                tk.END,[m
+[32m+[m[32m                values=([m
+[32m+[m[32m                    trimester,[m
+[32m+[m[32m                    trimester_credit,[m
+[32m+[m[32m                    f"{trimester_points:.2f}",[m
+[32m+[m[32m                    f"{trimester_gpa:.2f}"[m
+[32m+[m[32m                )[m
+[32m+[m[32m            )[m
+[32m+[m
+[32m+[m[32m            total_credit += trimester_credit[m
+[32m+[m[32m            total_points += trimester_points[m
+[32m+[m
+[32m+[m[32m        # Calculate overall CGPA[m
+[32m+[m[32m        if total_credit > 0:[m
+[32m+[m[32m            cgpa = total_points / total_credit[m
+[32m+[m[32m        else:[m
+[32m+[m[32m            cgpa = 0.0[m
+[32m+[m
+[32m+[m[32m        self.label_total_credit.config([m
+[32m+[m[32m            text=f"Total Credit Hours: {total_credit}"[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        self.label_total_points.config([m
+[32m+[m[32m            text=f"Total Grade Points: {total_points:.2f}"[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        self.label_cgpa.config([m
+[32m+[m[32m            text=f"Overall CGPA: {cgpa:.2f}"[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m
+[32m+[m[32m# Test run[m
+[32m+[m[32mif __name__ == "__main__":[m
+[32m+[m
+[32m+[m[32m    root = tk.Tk()[m
+[32m+[m
+[32m+[m[32m    test_username = "kai_xuan"[m
+[32m+[m
+[32m+[m[32m    app = CGPAPage(root, test_username)[m
+[32m+[m
+[32m+[m[32m    root.mainloop()[m
