@@ -119,8 +119,15 @@ def show_main_menu(username="Student"):
 
     ttk.Button(
         button_frame,
-        text="GPA / CGPA Calculator",
+        text="GPA Calculator",
         command=lambda: open_feature("gpa.py", root),
+        width=30
+    ).pack(pady=8)
+
+    ttk.Button(
+        button_frame,
+         text="CGPA Calculator",
+        command=lambda: open_feature("cgpa.py", root),
         width=30
     ).pack(pady=8)
 
