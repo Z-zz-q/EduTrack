@@ -78,7 +78,8 @@ def show_main_menu(username="Student"):
 
     root = tk.Tk()  # Creates the main menu window
     root.title("EduTrack - Main Menu")  # Sets the window title
-    root.geometry("700x500")  # Sets the starting window size
+    root.geometry("700x500")# Sets the starting window size
+    theme_manager.register_window(root)
     root.resizable(False, False)  # Prevents the user from resizing the window
     root = tk.Tk()
     theme_manager.register_window(root)
@@ -127,6 +128,7 @@ def show_main_menu(username="Student"):
         command=lambda: logout(root),
         width=20
     ).pack(pady=(35, 0))
+    theme_manager.apply_global_theme(root)
     theme_manager.apply_global_theme(root)
     root.mainloop()  # Keeps the menu window open
 
