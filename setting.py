@@ -152,13 +152,11 @@ class SettingsWindow(tk.Toplevel):
             ("Light Green", "#e6f5e6")
         ]
 
-    def choose_colour(colour):
-        self.theme_manager.custom_bg = colour
-
-        self.theme_manager.save_settings()
-        self.theme_manager.refresh_all()
-
-        selection.destroy()
+        def choose_colour(colour):
+            self.theme_manager.custom_bg = colour
+            self.theme_manager.save_settings()
+            self.theme_manager.refresh_all()
+            selection.destroy()
 
         for name, colour in colours:
             tk.Button(
