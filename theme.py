@@ -15,45 +15,38 @@ class ThemeManager:
         self.mode = "light"
         self.custom_bg = None
         self.windows = []
-<<<<<<< HEAD
-    def __init__(self):
-        self.mode = "light"
-        self.custom_bg = None
-        self.windows = []
 
-    self.config_file = os.path.join(
-        os.path.dirname(__file__),
-        "theme_config.json"
-    )
+    
+        self.config_file = os.path.join(
+            os.path.dirname(__file__),
+            "theme_config.json"
+        )
 
-    self.load_settings()
+        self.load_settings()
     def load_settings(self):
-    try:
+     try:
         with open(self.config_file, "r") as file:
             settings = json.load(file)
 
         self.mode = settings.get("mode", "light")
         self.custom_bg = settings.get("custom_bg")
 
-    except (FileNotFoundError, json.JSONDecodeError):
+     except (FileNotFoundError, json.JSONDecodeError):
         self.mode = "light"
         self.custom_bg = None
 
 
     def save_settings(self):
-       settings = {
+      settings = {
         "mode": self.mode,
         "custom_bg": self.custom_bg
-       }
+      }
 
-       with open(self.config_file, "w") as file:
+      with open(self.config_file, "w") as file:
         json.dump(settings, file, indent=4)
-=======
-        self.config_file = os.path.join(
-          os.path.dirname(os.path.abspath(__file__)),
-          "theme_config.json"
-        )
->>>>>>> origin
+
+       
+
 
         self.load_settings()
     def load_settings(self):
