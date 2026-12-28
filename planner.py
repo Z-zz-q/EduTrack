@@ -305,7 +305,8 @@ def open_day_editor(event=None):
     editor = tk.Toplevel(window)
     editor.title("Manage Schedule")
     editor.geometry("400x400")
-
+    theme_manager.register_window(editor)
+    theme_manager.apply_global_theme(editor)
     tk.Label(
         editor,
         text=f"Date: {selected_date}",
@@ -402,6 +403,8 @@ window = tk.Tk()
 window.title("Study Planner")
 window.geometry("650x750")
 
+theme_manager.register_window(window)
+
 tk.Label(window, text="Study Planner", font=("Helvetica", 16)).pack(pady=10)
 
 tk.Label(window, text="Select a date to add or manage your schedule.").pack(pady=5)
@@ -431,7 +434,7 @@ timetable_table.pack(pady=10)
 
 connect_db().close()
 refresh_calendar()
-
+theme_manager.apply_global_theme(window)
 window.mainloop()
 
 ###change time to drop down list and 24hr to am and pm
