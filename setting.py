@@ -99,8 +99,8 @@ class SettingsWindow(tk.Toplevel):
 
     def change_theme(self):
         self.theme_manager.mode = self.theme_var.get()
+        self.theme_manager.save_settings()
         self.theme_manager.refresh_all()
-        self.account_app.refresh_theme()
 
     def choose_music(self):
         path = filedialog.askopenfilename(
@@ -152,10 +152,13 @@ class SettingsWindow(tk.Toplevel):
             ("Light Green", "#e6f5e6")
         ]
 
-        def choose_colour(colour):
-            self.theme_manager.custom_bg = colour
-            self.theme_manager.refresh_all()
-            selection.destroy()
+    def choose_colour(colour):
+        self.theme_manager.custom_bg = colour
+
+        self.theme_manager.save_settings()
+        self.theme_manager.refresh_all()
+
+        selection.destroy()
 
         for name, colour in colours:
             tk.Button(
