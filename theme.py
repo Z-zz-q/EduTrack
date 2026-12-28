@@ -36,7 +36,7 @@ class ThemeManager:
         }
 
         with open(self.config_file, "w", encoding="utf-8") as file:
-        json.dump(settings, file, indent=4)
+             json.dump(settings, file, indent=4)
     def register_window(self, window):
 
         if window not in self.windows:
