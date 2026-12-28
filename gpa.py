@@ -22,27 +22,34 @@ GRADE_POINT = {
 }
 
 GRADES = list(GRADE_POINT.keys())
-SUBJECTS_CREDITS  = {
-    
+TRIMESTER_SUBJECTS = {
+    "Trimester 1":{
         "Introduction to Business Management": 4,
         "Introduction to Computing Technologies": 4,
         "Communicative English": 3,
         "Mathematics 1": 4,
         "Problem Solving and Programme Design": 4,
-    
-    
+    },
+    "Trimester 2":{
         "Critical Thinking": 3,
         "Introduction to Digital Systems": 4,
         "Essential English": 3,
         "Multimedia Fundamentals": 4,
         "Mathematics II": 4,
         "Principles of Physics": 3,
-    
+    },
+    "Trimester 3":{
         "Academic English": 3,
         "Mathematics III": 4,
         "Mini IT Project": 3,
+    }
 
 
+}
+SUBJECTS_CREDITS = {
+    subject: credit
+    for subjects in TRIMESTER_SUBJECTS.values()
+    for subject, credit in subjects.items()
 }
 SUBJECTS=list(SUBJECTS_CREDITS.keys())
 
@@ -67,7 +74,7 @@ def init_grade_table():
     conn.close()
 
 
-class CGPAPage:
+class GPAPage:
     def __init__(self, root, username):
         self.root = root
         self.username = username
@@ -76,6 +83,31 @@ class CGPAPage:
 
         self.root.title("GPA / CGPA Calculator")
         self.root.geometry("820x620")
+        self.current_trimester = tk.StringVar(
+            value="Trimester 1"
+        )
+
+        trimester_frame = tk.Frame(root)
+        trimester_frame.pack(pady=10)
+
+        tk.Label(
+         trimester_frame,
+         text="Select Trimester:"
+        ).pack(side="left", padx=5)
+
+        self.combo_trimester = ttk.Combobox(
+            trimester_frame,
+            textvariable=self.current_trimester,
+            values=list(TRIMESTER_SUBJECTS.keys()),
+            state="readonly",
+            width=15
+        )
+
+        self.combo_trimester.pack(side="left")
+        self.combo_trimester.bind(
+            "<<ComboboxSelected>>",
+            self.change_trimester
+        )
 
         # ===== Title =====
         title = tk.Label(
@@ -145,7 +177,7 @@ class CGPAPage:
 
         self.combo_subject = ttk.Combobox(
             add_frame,
-            values=SUBJECTS,
+            values=list(TRIMESTER_SUBJECTS["Trimester 1"].keys()),
             width=44
         )
         self.combo_subject.grid(row=0, column=1, padx=5, pady=5)
@@ -180,7 +212,7 @@ class CGPAPage:
             sticky="w"
         )
 
-        # 提示文字
+        
         self.label_credit_hint = tk.Label(
             add_frame,
             text="",
@@ -217,12 +249,9 @@ class CGPAPage:
             command=self.add_subject
         )
         add_btn.grid(row=2, column=4, padx=10, pady=8)
-
-    
-        self.update_credit_hour()
-        # ===== Result area =====
+            # ===== Result area =====
         result_frame = tk.LabelFrame(
-            root,
+            self.root,
             text="Result",
             font=("Arial", 11, "bold"),
             padx=10,
@@ -244,13 +273,32 @@ class CGPAPage:
 
         self.label_gpa = tk.Label(
             result_frame,
-            text="Current GPA / CGPA: 0.00",
+            text="Trimester 1 GPA: 0.00",
             font=("Arial", 13, "bold")
         )
         self.label_gpa.pack(anchor="w", pady=5)
 
         # Load data
         self.load_subjects()
+    def change_trimester(self, event=None):
+        trimester = self.current_trimester.get()
+
+        # Update available subjects
+        self.combo_subject["values"] = list(
+            TRIMESTER_SUBJECTS[trimester].keys()
+        )
+
+    # Clear previous subject selection
+        self.combo_subject.set("")
+        self.credit_var.set("")
+
+        self.update_credit_hour()
+
+    # Reload subjects for selected trimester
+        self.load_subjects()
+        
+        # ===== Result area =====
+       
 
     def update_credit_hour(self, event=None):
       
@@ -284,74 +332,76 @@ class CGPAPage:
                 fg="blue"
             )
 
+        
     def add_subject(self):
-     subject = self.combo_subject.get().strip()
-     credit_text = self.credit_var.get().strip()
-     grade = self.combo_grade.get()
+        subject = self.combo_subject.get().strip()
+        credit_text = self.credit_var.get().strip()
+        grade = self.combo_grade.get()
 
     # Validation
-     if not subject:
-        messagebox.showwarning(
-            "Error", "Please enter subject name."
-        )
-        return
+        if not subject:
+            messagebox.showwarning(
+                "Error", "Please enter subject name."
+            )
+            return
 
-     if not grade:
-        messagebox.showwarning(
-            "Error", "Please select a grade."
-        )
-        return
+        if not grade:
+            messagebox.showwarning(
+             "Error", "Please select a grade."
+            )
+            return
 
-     try:
-        credit = int(credit_text)
+        try:
+            credit = int(credit_text)
 
-        if credit <= 0:
-            raise ValueError
+            if credit <= 0:
+             raise ValueError
 
-     except ValueError:
-        messagebox.showwarning(
+        except ValueError:
+            messagebox.showwarning(
             "Error",
             "Credit hour must be a positive number."
-        )
-        return
+            )
+            return
 
     # Insert into database
-     conn = sqlite3.connect(DB_NAME)
+        conn = sqlite3.connect(DB_NAME)
 
-     try:
-        cur = conn.cursor()
+        try:
+            cur = conn.cursor()
 
-        cur.execute("""
-            INSERT INTO grades
-            (username, subject, credit_hour, grade)
-            VALUES (?, ?, ?, ?)
-        """, (
-            self.username,
-            subject,
-            credit,
-            grade
-        ))
+            cur.execute("""
+                INSERT INTO grades
+                (username, subject, credit_hour, grade, semester)
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                self.username,
+                subject,
+                credit,
+                grade,
+                self.current_trimester.get()
+            ))
 
-        conn.commit()
+            conn.commit()
 
-     except sqlite3.Error as e:
-        messagebox.showerror(
-            "Database Error", str(e)
-        )
-        return
+        except sqlite3.Error as e:
+            messagebox.showerror(
+                "Database Error", str(e)
+             )
+            return
 
-     finally:
-        conn.close()
+        finally:
+            conn.close()
 
     # Clear inputs
-     self.combo_subject.set("")
-     self.credit_var.set("")
-     self.combo_grade.current(0)
+        self.combo_subject.set("")
+        self.credit_var.set("")
+        self.combo_grade.current(0)
 
-     self.update_credit_hour()
+        self.update_credit_hour()
 
     # Refresh table
-     self.load_subjects()
+        self.load_subjects()
 
 
 
@@ -368,10 +418,9 @@ class CGPAPage:
         cur.execute("""
             SELECT id, subject, credit_hour, grade
             FROM grades
-            WHERE username = ?
+            WHERE username = ? AND semester = ?
             ORDER BY id ASC
-        """, (self.username,))
-
+            """, (self.username, self.current_trimester.get()))
         rows = cur.fetchall()
         conn.close()
 
@@ -411,7 +460,7 @@ class CGPAPage:
             text=f"Total Grade Points: {total_points:.2f}"
         )
         self.label_gpa.config(
-            text=f"Current GPA / CGPA: {gpa:.2f}"
+            text=f"{self.current_trimester.get()} GPA: {gpa:.2f}"
         )
 
     def delete_subject(self):
@@ -457,5 +506,5 @@ if __name__ == "__main__":
     
     test_username = "kai_xuan"
 
-    app = CGPAPage(root, test_username)
+    app = GPAPage(root, test_username)
     root.mainloop()
