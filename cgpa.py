@@ -3,6 +3,8 @@ import tkinter as tk
 from tkinter import ttk
 import sqlite3
 from menu import show_main_menu
+from theme import theme_manager
+
 
 DB_NAME = "edutrack.db"
 
@@ -35,7 +37,10 @@ class CGPAPage:
 
         self.root.title("CGPA Calculator")
         self.root.geometry("820x620")
-
+        # ===== Theme Manager =====
+        theme_manager.register_window(self.root)
+        theme_manager.apply_global_theme(self.root)
+        theme_manager.start_auto_refresh(self.root)
         # ===== Title =====
         title = tk.Label(
             root,
