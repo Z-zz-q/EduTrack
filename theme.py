@@ -104,7 +104,7 @@ class ThemeManager:
       return {
         "bg": self.custom_bg or "#ffffff",
         "fg": "#000000",
-        "frame": "#f0f0f0",
+        "frame": self.custom_bg or "#f0f0f0",
         "button": "#e0e0e0",
         "entry": "#ffffff"
       }
@@ -112,7 +112,7 @@ class ThemeManager:
     def apply_global_theme(self, window):
 
         colours = self.get_colours()
-
+        self._apply_ttk_theme()
         self._apply_widget_theme(window, colours)
 
     def _apply_widget_theme(self, widget, colours):
