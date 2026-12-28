@@ -31,6 +31,19 @@ def connect_db():
         )
     """)
 
+    columns = [
+        row[1] for row in conn.execute(
+            "PRAGMA table_info(planner_calendar_events)"
+        ).fetchall()
+    ]
+
+    if "status" not in columns:
+        conn.execute("""
+            ALTER TABLE planner_calendar_events
+            ADD COLUMN status TEXT DEFAULT 'Pending'
+        """)
+
+
     conn.commit()
     return conn
 
@@ -200,11 +213,13 @@ def set_time(inputs, time_value):
 
 
 
+
 #Save event
 def save_event():
     subject = subject_entry.get().strip()
     start_time = get_time(start_inputs)
     end_time = get_time(end_inputs)
+    status = status_combo.get()
 
     if not subject or not start_time or not end_time:
         messagebox.showerror("Error", "Please enter a subject." , parent=editor)
@@ -248,19 +263,20 @@ def save_event():
             UPDATE planner_calendar_events
             SET subject_name = ?,
                 start_time = ?,
-                end_time = ?
+                end_time = ?,
+                status = ?
             WHERE id = ?
         """, (
-            subject, start_time, end_time, current_event_id[0]
+            subject, start_time, end_time, status, current_event_id[0]
         ))
 
     else:
         conn.execute("""
             INSERT INTO planner_calendar_events
-            (subject_name, study_date, start_time, end_time)
-            VALUES (?, ?, ?, ?)
+            (subject_name, study_date, start_time, end_time, status)
+            VALUES (?, ?, ?, ?, ?)
         """, (
-            subject, selected_date, start_time, end_time
+            subject, selected_date, start_time, end_time, status
         ))
 
     conn.commit()
@@ -268,6 +284,7 @@ def save_event():
 
     refresh_calendar()
     load_day_events()
+    update_completion_tracker()
 
     messagebox.showinfo("Success", "Event saved successfully.", parent=editor)
 
@@ -279,7 +296,7 @@ def load_day_events():
 
     conn = connect_db()
     cursor = conn.execute("""
-        SELECT id, subject_name, start_time, end_time
+        SELECT id, subject_name, start_time, end_time, status
         FROM planner_calendar_events
         WHERE study_date = ?
         ORDER BY start_time
@@ -291,7 +308,7 @@ def load_day_events():
     for event in events:
         event_listbox.insert(
             tk.END,
-            f"{event[1]} | {event[2]} - {event[3]}"
+            f"{event[1]} | {event[2]} - {event[3]} | {event[4]}"
             )
 
     event_ids.clear()
@@ -310,7 +327,7 @@ def select_event(event):
 
     conn = connect_db()
     cursor = conn.execute("""
-        SELECT subject_name, start_time, end_time
+        SELECT subject_name, start_time, end_time, status
         FROM planner_calendar_events
         WHERE id = ?
     """, (event_id,))
@@ -324,6 +341,8 @@ def select_event(event):
 
         set_time(start_inputs, event_data[1])
         set_time(end_inputs, event_data[2])
+
+        status_combo.set(event_data[3] or "Pending")
 
         current_event_id[0] = event_id
 
@@ -351,6 +370,7 @@ def delete_event():
     clear_fields()
     refresh_calendar()
     load_day_events()
+    update_completion_tracker()
 
 
 #Clear input fields
@@ -365,12 +385,15 @@ def clear_fields():
         inputs[2].set("0")
         inputs[3].set("AM")
 
+    status_combo.set("Pending")
+
 
 #Open schedule editor
 def open_day_editor(event=None):
     global editor, subject_entry
     global event_listbox, event_ids, current_event_id, selected_date
     global start_inputs, end_inputs
+    global status_combo
 
     selected_date = cal.selection_get().strftime("%Y-%m-%d")
     current_event_id = [None]  # Use a list to hold the current event ID
@@ -403,6 +426,21 @@ def open_day_editor(event=None):
     start_inputs = create_time_input(editor, "Start Time:")
     end_inputs = create_time_input(editor, "End Time:")
 
+    #Status dropdown
+    tk.Label(
+        editor, text="Status:",
+        font=normal_font).pack(pady=5)
+
+    status_combo = ttk.Combobox(
+        editor,
+        values=["Pending", "In Progress", "Completed"],
+        state="readonly",
+        width=15)
+
+    status_combo.set("Pending")
+    status_combo.pack(pady=5)
+    
+
     tk.Button(
         editor,
         text="Save Event", command=save_event).pack(pady=10)
@@ -428,6 +466,45 @@ def open_day_editor(event=None):
     load_day_events()  # Load events for the selected date when editor opens
 
 
+
+#Completion trackerr
+def update_completion_tracker():
+    conn = connect_db()
+
+    cursor = conn.execute("""
+        SELECT
+            COUNT(*),
+            SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END),
+            SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END)
+        FROM planner_calendar_events
+    """)
+
+    total, completed, pending = cursor.fetchone()
+    conn.close()
+
+    total = total or 0
+    completed = completed or 0
+    pending = pending or 0
+
+    percentage = (
+        (completed / total) * 100 if total > 0 else 0)
+
+    completion_label.config(
+        text=(
+            f"Total Tasks: {total}    "
+            f"Completed: {completed}   " 
+            f"Pending: {pending}"
+        )
+    )
+
+    progress_label.config(
+        text=f"Completion Progress: {percentage:.1f}%"
+    )
+
+    progress_bar["value"] = percentage
+
+
+
 #Generate timetable
 def generate_timetable():
     selected = cal.selection_get()
@@ -437,7 +514,7 @@ def generate_timetable():
 
     conn = connect_db()
     cursor = conn.execute("""
-        SELECT subject_name, study_date, start_time, end_time
+        SELECT subject_name, study_date, start_time, end_time, status
         FROM planner_calendar_events
         WHERE study_date BETWEEN ? AND ?
         ORDER BY study_date, start_time
@@ -476,6 +553,7 @@ main_widgets = []
 def add_main_widget(widget, padx=0, pady=0):
     widget.pack(padx=padx, pady=pady)
     main_widgets.append((widget, padx, pady))
+
 
 
 #UI
@@ -529,6 +607,36 @@ style.configure(
 title_label = tk.Label(window, text="Study Planner", font=title_font)
 add_main_widget(title_label, pady=10)
 
+
+#Completion Tracker
+completion_title = tk.Label(
+    window, text="Study Completion Tracker",
+    font=heading_font
+)
+add_main_widget(completion_title, pady=5)
+
+completion_label = tk.Label(
+    window, text="Total Tasks: 0    Completed: 0    Pending: 0",
+    font=normal_font
+)
+add_main_widget(completion_label, pady=5)
+
+progress_label = tk.Label(
+    window, text="Completion Progress: 0%",
+    font=normal_font
+)
+add_main_widget(progress_label, pady=5)
+
+progress_bar = ttk.Progressbar(
+    window,
+    orient="horizontal",
+    length=300,
+    mode="determinate",
+    maximum=100
+)
+add_main_widget(progress_bar, pady=5)
+
+
 #INstruction
 instruction_label = tk.Label(
     window, text="Select a date to add or manage your schedule.",
@@ -552,6 +660,7 @@ cal = Calendar(window, selectmode="day", date_pattern="yyyy-mm-dd",
 add_main_widget(cal, pady=10)
 
 bind_calendar_double_click(cal)
+
 
 
 
@@ -583,6 +692,7 @@ add_main_widget(timetable_table, pady=10)
 #initialize database and calendar
 connect_db().close()
 refresh_calendar()
+update_completion_tracker()
 
 #Resize event
 window.bind("<Configure>", resize_ui)
