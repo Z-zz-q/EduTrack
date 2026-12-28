@@ -452,6 +452,7 @@ if __name__ == "__main__":
     root = tk.Tk()
     theme_manager.register_window(root)
     theme_manager.apply_global_theme(root)
+    theme_manager.start_auto_refresh(root)
 
     
     test_username = "kai_xuan"

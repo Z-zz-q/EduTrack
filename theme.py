@@ -66,15 +66,15 @@ class ThemeManager:
             "entry": "#3c4043"
         }
 
-     bg = self.custom_bg or "#ffffff"
+     else:
 
-     return {
-        "bg": bg,
+      return {
+        "bg": self.custom_bg or "#ffffff",
         "fg": "#000000",
-        "frame": bg,
+        "frame": "#f0f0f0",
         "button": "#e0e0e0",
         "entry": "#ffffff"
-    }
+      }
 
     def apply_global_theme(self, window):
 
@@ -118,6 +118,29 @@ class ThemeManager:
                     fg=colours["fg"],
                     insertbackground=colours["fg"]
                 )
+            elif isinstance(widget, tk.Text):
+                widget.configure(
+                    bg=colours["entry"],
+                    fg=colours["fg"],
+                     insertbackground=colours["fg"]
+                 )
+
+            elif isinstance(widget, (tk.Checkbutton, tk.Radiobutton)):
+             widget.configure(
+                bg=colours["frame"],
+                fg=colours["fg"],
+                selectcolor=colours["button"],
+                activebackground=colours["frame"],
+                activeforeground=colours["fg"]
+             )
+
+            elif isinstance(widget, tk.Listbox):
+                widget.configure(
+                    bg=colours["entry"],
+                    fg=colours["fg"],
+                    selectbackground=colours["button"],
+                    selectforeground=colours["fg"]
+                 )
 
         except tk.TclError:
             pass
@@ -131,7 +154,8 @@ class ThemeManager:
     def _apply_ttk_theme(self):
 
         style = ttk.Style()
-
+        if style.theme_use() != "clam":
+          style.theme_use("clam")
         colours = self.get_colours()
 
         style.configure(
@@ -186,7 +210,24 @@ class ThemeManager:
             background=colours["frame"],
             foreground=colours["fg"]
         )
+        style.configure(
+            "TCheckbutton",
+            background=colours["frame"],
+            foreground=colours["fg"]
+)
 
+        style.configure(
+         "Treeview",
+         background=colours["entry"],
+         foreground=colours["fg"],
+         fieldbackground=colours["entry"]
+)
+
+        style.configure(
+         "Treeview.Heading",
+         background=colours["button"],
+         foreground=colours["fg"]
+)
     def refresh_all(self):
 
         active_windows = []

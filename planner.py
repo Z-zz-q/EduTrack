@@ -4,6 +4,7 @@ from tkinter import messagebox, ttk
 from tkcalendar import Calendar
 from datetime import datetime, timedelta
 import os
+from theme import theme_manager
 
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
@@ -404,6 +405,8 @@ window.title("Study Planner")
 window.geometry("650x750")
 
 theme_manager.register_window(window)
+theme_manager.apply_global_theme(window)
+theme_manager.start_auto_refresh(window)
 
 tk.Label(window, text="Study Planner", font=("Helvetica", 16)).pack(pady=10)
 
@@ -434,7 +437,6 @@ timetable_table.pack(pady=10)
 
 connect_db().close()
 refresh_calendar()
-theme_manager.apply_global_theme(window)
 window.mainloop()
 
 ###change time to drop down list and 24hr to am and pm

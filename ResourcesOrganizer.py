@@ -5,7 +5,7 @@ from pathlib import Path              # safely handle paths
 from datetime import datetime         # records the date and time when a resource is deleted
 import tkinter as tk                  # creates the application window and basic widgets
 from tkinter import ttk, filedialog, messagebox   # provides styled widgets and a file dialog
-
+from theme import theme_manager
 PROJECT_DIR = Path(__file__).resolve().parent    # Gets the folder where this Python file is located
 RESOURCES_DIR = PROJECT_DIR / "resources"        # Sets the folder used to store uploaded resources
 RESOURCES_DIR.mkdir(exist_ok=True)               # Creates the resources folder if it doesn't exist
@@ -675,7 +675,9 @@ create_reminders_table()  # Creates the reminders table when the application sta
 root = tk.Tk()                                          # Creates the main application window
 root.title("EduTrack - Study Resources Organizer")      # Sets the window title
 root.geometry("800x620")                                # Sets the starting window size
-
+theme_manager.register_window(root)
+theme_manager.apply_global_theme(root)
+theme_manager.start_auto_refresh(root)
 subject_var = tk.StringVar()                            # Stores the subject entered by the user
 resource_type_var = tk.StringVar(value="Notes")         # Stores the selected resource type
 title_var = tk.StringVar()                              # Stores the resource title
