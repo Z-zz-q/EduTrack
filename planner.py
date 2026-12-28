@@ -288,7 +288,7 @@ def save_event():
 
     messagebox.showinfo("Success", "Event saved successfully.", parent=editor)
 
-    clear_fields()
+    editor.destroy()
 
 #Load event
 def load_day_events():
@@ -353,7 +353,11 @@ def delete_event():
         messagebox.showerror("Error", "No event selected to delete.", parent=editor)
         return
 
-    comfirm = messagebox.askyesno("Confirm Delete", "Delete this schedule?", parent=editor)
+    comfirm = messagebox.askyesno(
+        "Confirm Delete",
+        "Delete this schedule?",
+        parent=editor
+    )
 
     if not confirm:
         return
@@ -395,6 +399,11 @@ def open_day_editor(event=None):
     global start_inputs, end_inputs
     global status_combo
 
+    #Prevent open multiple editor window
+    if "editor" in globals() and editor.winfo_exists():
+        editor.lift()
+        return
+
     selected_date = cal.selection_get().strftime("%Y-%m-%d")
     current_event_id = [None]  # Use a list to hold the current event ID
     event_ids = []  # List to hold event IDs for the selected date
@@ -415,7 +424,7 @@ def open_day_editor(event=None):
         font=heading_font
         ).pack(pady=5)
 
-    tk.Label(editor, text="Subject:", font=normal_font)
+    tk.Label(editor, text="Subject:", font=normal_font).pack(pady=5)
 
     subject_entry = tk.Entry(
         editor,
