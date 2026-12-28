@@ -147,7 +147,7 @@ class UserApp:
         try:
           from setting import SettingsWindow
 
-          print("Settings module imported!")
+          print("Setting module imported!")
 
           win = SettingsWindow(
             self.root,
@@ -202,23 +202,23 @@ class UserApp:
         entry_pwd = ttk.Entry(center, show="*", font=("Arial", 16), width=30)
         entry_pwd.grid(row=2, column=1, padx=20, pady=20, ipady=8)
 
-        def do_signup():
-            username = entry_user.get().strip()
-            password = entry_pwd.get()
+    def do_signup():
+          username = entry_user.get().strip()
+          password = entry_pwd.get()
 
-            if not username:
-                messagebox.showerror("Error", "Username cannot be empty!")
-                return
-            if not password:
-                messagebox.showerror("Error", "Password cannot be empty!")
-                return
-            if username in load_users():
-                messagebox.showerror("Failed", "Username already exists!")
-                return
+          if not username:
+            messagebox.showerror("Error", "Username cannot be empty!")
+            return
+          if not password:
+             messagebox.showerror("Error", "Password cannot be empty!")
+             return
+          if username in load_users():
+             messagebox.showerror("Failed", "Username already exists!")
+             return
 
-            save_user(username, password)
-            messagebox.showinfo("Success", "Account created successfully!")
-            win.destroy()
+          save_user(username, password)
+          messagebox.showinfo("Success", "Account created successfully!")
+          win.destroy()
 
             self.theme_manager.apply_global_theme(win)
             ttk.Button(
