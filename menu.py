@@ -3,7 +3,7 @@ import sys                           # Gets the Python interpreter currently bei
 from pathlib import Path             # Builds file paths safely
 import tkinter as tk                 # Creates the application window
 from tkinter import messagebox, ttk  # Provides styled widgets and pop-up messages
-
+from theme import theme_manager
 
 PROJECT_DIR = Path(__file__).resolve().parent  # Gets the EduTrack project folder
 
@@ -80,7 +80,8 @@ def show_main_menu(username="Student"):
     root.title("EduTrack - Main Menu")  # Sets the window title
     root.geometry("700x500")  # Sets the starting window size
     root.resizable(False, False)  # Prevents the user from resizing the window
-
+    root = tk.Tk()
+    theme_manager.register_window(root)
     main_frame = ttk.Frame(root, padding=30)  # Creates the main content area
     main_frame.pack(fill="both", expand=True)
 
@@ -126,7 +127,7 @@ def show_main_menu(username="Student"):
         command=lambda: logout(root),
         width=20
     ).pack(pady=(35, 0))
-
+    theme_manager.apply_global_theme(root)
     root.mainloop()  # Keeps the menu window open
 
 
