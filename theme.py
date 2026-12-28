@@ -37,6 +37,19 @@ class ThemeManager:
 
         with open(self.config_file, "w", encoding="utf-8") as file:
              json.dump(settings, file, indent=4)
+    def start_auto_refresh(self, root, interval=1000):
+        def check_theme():
+         old_mode = self.mode
+         old_bg = self.custom_bg
+
+         self.load_settings()
+
+         if old_mode != self.mode or old_bg != self.custom_bg:
+            self.refresh_all()
+
+         root.after(interval, check_theme)
+
+        check_theme()
     def register_window(self, window):
 
         if window not in self.windows:

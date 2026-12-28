@@ -83,6 +83,8 @@ def show_main_menu(username="Student"):
     root.resizable(False, False)  # Prevents the user from resizing the window
     
     theme_manager.register_window(root)
+    theme_manager.apply_global_theme(root)
+    theme_manager.start_auto_refresh(root)
     main_frame = ttk.Frame(root, padding=30)  # Creates the main content area
     main_frame.pack(fill="both", expand=True)
 
@@ -128,8 +130,7 @@ def show_main_menu(username="Student"):
         command=lambda: logout(root),
         width=20
     ).pack(pady=(35, 0))
-    theme_manager.apply_global_theme(root)
-    theme_manager.apply_global_theme(root)
+   
     root.mainloop()  # Keeps the menu window open
 
 

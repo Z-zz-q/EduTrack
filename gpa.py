@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
-
+from theme import theme_manager
 from menu import show_main_menu
 
 DB_NAME = "edutrack.db"
@@ -450,6 +450,8 @@ class CGPAPage:
 # Test run
 if __name__ == "__main__":
     root = tk.Tk()
+    theme_manager.register_window(root)
+    theme_manager.apply_global_theme(root)
 
     
     test_username = "kai_xuan"
