@@ -3,7 +3,7 @@ import sys                           # Gets the Python interpreter currently bei
 from pathlib import Path             # Builds file paths safely
 import tkinter as tk                 # Creates the application window
 from tkinter import messagebox, ttk  # Provides styled widgets and pop-up messages
-
+from theme import theme_manager
 
 PROJECT_DIR = Path(__file__).resolve().parent  # Gets the EduTrack project folder
 
@@ -78,9 +78,13 @@ def show_main_menu(username="Student"):
 
     root = tk.Tk()  # Creates the main menu window
     root.title("EduTrack - Main Menu")  # Sets the window title
-    root.geometry("700x500")  # Sets the starting window size
+    root.geometry("700x500")# Sets the starting window size
+    
     root.resizable(False, False)  # Prevents the user from resizing the window
-
+    
+    theme_manager.register_window(root)
+    theme_manager.apply_global_theme(root)
+    theme_manager.start_auto_refresh(root)
     main_frame = ttk.Frame(root, padding=30)  # Creates the main content area
     main_frame.pack(fill="both", expand=True)
 
@@ -115,8 +119,15 @@ def show_main_menu(username="Student"):
 
     ttk.Button(
         button_frame,
-        text="GPA / CGPA Calculator",
+        text="GPA Calculator",
         command=lambda: open_feature("gpa.py", root),
+        width=30
+    ).pack(pady=8)
+
+    ttk.Button(
+        button_frame,
+         text="CGPA Calculator",
+        command=lambda: open_feature("cgpa.py", root),
         width=30
     ).pack(pady=8)
 
@@ -126,7 +137,7 @@ def show_main_menu(username="Student"):
         command=lambda: logout(root),
         width=20
     ).pack(pady=(35, 0))
-
+   
     root.mainloop()  # Keeps the menu window open
 
 

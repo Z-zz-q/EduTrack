@@ -5,6 +5,7 @@ from tkinter import font as tkfont
 from tkcalendar import Calendar
 from datetime import datetime, timedelta
 import os
+from theme import theme_manager
 
 
 DB_FILE = os.path.join(os.path.dirname(__file__), "edutrack.db")
@@ -353,7 +354,7 @@ def delete_event():
         messagebox.showerror("Error", "No event selected to delete.", parent=editor)
         return
 
-    comfirm = messagebox.askyesno(
+    confirm = messagebox.askyesno(
         "Confirm Delete",
         "Delete this schedule?",
         parent=editor
@@ -414,6 +415,10 @@ def open_day_editor(event=None):
     editor.geometry(f"{int(400 * ui_scale)}x{int(400 * ui_scale)}")
 
     editor.transient(window)
+
+    #Theme
+    theme_manager.register_window(editor)
+    theme_manager.apply_global_theme(editor)
 
     editor_font_size = max(8, int(10 * ui_scale))
     editor_heading_size = max(9, int(12 * ui_scale))
@@ -571,7 +576,11 @@ window.title("Study Planner")
 window.geometry("650x750")
 window.minsize(455, 525)
 
-# Fonts
+theme_manager.register_window(window)
+theme_manager.apply_global_theme(window)
+theme_manager.start_auto_refresh(window)
+
+#Fonts
 title_font = tkfont.Font(
     family="Helvetica",
     size=16
@@ -598,7 +607,7 @@ calendar_header_font = tkfont.Font(
     size=11
 )
 
-# Style
+#Style
 style = ttk.Style(window)
 
 style.configure(

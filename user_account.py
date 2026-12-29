@@ -87,7 +87,8 @@ class UserApp:
 
         
         self.theme_manager.register_window(self.root)
-        self.theme_manager.apply_global_theme(self.root)      
+        self.theme_manager.apply_global_theme(self.root)  
+        self.theme_manager.start_auto_refresh(self.root)    
         outer_frame = tk.Frame(self.root)
         outer_frame.grid(row=0, column=0, sticky="nsew")
         outer_frame.columnconfigure(0, weight=1)
@@ -137,33 +138,23 @@ class UserApp:
         self.theme_manager.apply_global_theme(self.root)
 
     def open_settings(self):
-        print("Setting button clicked!")
+     try:
+        from setting import SettingsWindow
 
-        messagebox.showinfo(
-         "Test",
-         "Setting button is working!"
-        )
-
-        try:
-          from setting import SettingsWindow
-
-          print("Settings module imported!")
-
-          win = SettingsWindow(
+        win = SettingsWindow(
             self.root,
             self.current_user,
             self
         )
 
-          print("Settings window created!")
-          win.grab_set()
+        win.grab_set()
 
-        except Exception as e:
-          messagebox.showerror(
+     except Exception as e:
+        messagebox.showerror(
             "Settings Error",
             str(e)
-          )
-          print("ERROR:", e)
+        )
+        print("ERROR:", e)
     def signup_popup(self):
         win = tk.Toplevel(self.root)
         win.title("Sign Up")
@@ -203,25 +194,25 @@ class UserApp:
         entry_pwd.grid(row=2, column=1, padx=20, pady=20, ipady=8)
 
         def do_signup():
-            username = entry_user.get().strip()
-            password = entry_pwd.get()
+          username = entry_user.get().strip()
+          password = entry_pwd.get()
 
-            if not username:
-                messagebox.showerror("Error", "Username cannot be empty!")
-                return
-            if not password:
-                messagebox.showerror("Error", "Password cannot be empty!")
-                return
-            if username in load_users():
-                messagebox.showerror("Failed", "Username already exists!")
-                return
+          if not username:
+            messagebox.showerror("Error", "Username cannot be empty!")
+            return
+          if not password:
+             messagebox.showerror("Error", "Password cannot be empty!")
+             return
+          if username in load_users():
+             messagebox.showerror("Failed", "Username already exists!")
+             return
 
-            save_user(username, password)
-            messagebox.showinfo("Success", "Account created successfully!")
-            win.destroy()
+          save_user(username, password)
+          messagebox.showinfo("Success", "Account created successfully!")
+          win.destroy()
 
-            self.theme_manager.apply_global_theme(win)
-            ttk.Button(
+            
+        ttk.Button(
              center,
              text="Sign Up",
               width=25,
@@ -233,6 +224,7 @@ class UserApp:
               pady=40,
             ipady=10
             )
+        self.theme_manager.apply_global_theme(win)
         entry_user.focus()
         
 
@@ -305,5 +297,7 @@ class UserApp:
 if __name__ == "__main__":
     init_db()
     root = tk.Tk()
+
     app = UserApp(root)
     root.mainloop()
+#1git status
