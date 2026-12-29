@@ -550,7 +550,7 @@ def generate_timetable():
             event for event in events if event[1] == date_key
         ]
 
-        for subject, study_date, start, end in day_events:
+        for subject, study_date, start, end, status in day_events:
             timetable_table.insert("", tk.END,
             values=(day, date_text, subject, start, end))
 
