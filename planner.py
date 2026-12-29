@@ -286,6 +286,7 @@ def save_event():
     refresh_calendar()
     load_day_events()
     update_completion_tracker()
+    generate_timetable()
 
     messagebox.showinfo("Success", "Event saved successfully.", parent=editor)
 
@@ -528,7 +529,7 @@ def generate_timetable():
 
     conn = connect_db()
     cursor = conn.execute("""
-        SELECT subject_name, study_date, start_time, end_time, status
+        SELECT id, subject_name, study_date, start_time, end_time, status
         FROM planner_calendar_events
         WHERE study_date BETWEEN ? AND ?
         ORDER BY study_date, start_time
@@ -552,13 +553,44 @@ def generate_timetable():
         date_key = current_date.strftime("%Y-%m-%d")
 
         day_events = [
-            event for event in events if event[1] == date_key
+            event for event in events if event[2] == date_key
         ]
 
-        for subject, study_date, start, end, status in day_events:
-            timetable_table.insert("", tk.END,
-            values=(day, date_text, subject, start, end))
+        for event_id, subject, study_date, start, end, status in day_events:
+            timetable_table.insert(
+                "", tk.END,
+                iid=str(event_id),
+                values=(day, date_text, subject, start, end)
+            )
 
+
+#Edit schedule frm timetable
+def edit_timetable_event(event):
+    selected_item = timetable_table.selection()
+
+    if not selected_item:
+        return
+
+    #Get event ID
+    event_id = int(selected_item[0])
+
+    #Get selected date
+    values = timetable_table.item(selected_item[0], "values")
+    selected_date_obj = datetime.strptime(
+        values[1], "%d/%m/%Y"
+    ).date()
+
+    #Select same date on calendar
+    cal.selection_set(selected_date_obj)
+
+    #Open schedule editor
+    open_day_editor()
+
+    #Select matching schedule
+    if event_id in event_ids:
+        index = event_ids.index(event_id)
+        event_listbox.selection_set(index)
+        select_event(None)
 
 
 ui_scale = 1.0
@@ -707,6 +739,8 @@ for column in columns:
 
 add_main_widget(timetable_table, pady=10)
 
+timetable_table.bind("<Double-1>", edit_timetable_event)
+
 #initialize database and calendar
 connect_db().close()
 refresh_calendar()
@@ -717,7 +751,5 @@ window.bind("<Configure>", resize_ui)
 
 window.mainloop()
 
-
-####nothing
 
 
