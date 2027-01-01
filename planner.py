@@ -750,6 +750,3 @@ update_completion_tracker()
 window.bind("<Configure>", resize_ui)
 
 window.mainloop()
-
-##nothing
-
